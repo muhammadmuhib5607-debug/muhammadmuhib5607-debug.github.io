@@ -7,7 +7,7 @@
 <meta name="description" content="Create a free temporary email address, receive OTP codes instantly, and save your mailboxes in your account in this browser for future use.">
 <meta name="theme-color" content="#0b1020">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Cpath d='M12 20h40v24H12z' fill='white' opacity='.95'/%3E%3Cpath d='M12 20l20 14 20-14' stroke='%236366f1' stroke-width='4' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261222-share1">
+<link rel="stylesheet" href="styles.css?v=20261222-share2">
 </head>
 <body data-view="create">
 <div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -101,7 +101,7 @@
         <li>Messages are kept by the host only for a limited time, so copy important OTPs quickly.</li>
         <li>Anyone who knows a public-inbox address (for example Temp-Mail-Free, GrabMail network, maildrop.cc) can read it — use a random username and keep it private. Hosts with a private token/key are safer.</li>
         <li>Do not use temp mail for banking or very important accounts.</li>
-        <li><b>Share mailbox</b> makes an encrypted link that opens only that one mailbox — not your account, Mails list or dashboard. Anyone with the link can read that mailbox, so share carefully.</li>
+        <li><b>Share mailbox</b> makes an encrypted link on a separate share page that opens only that one mailbox — not your account, Mails list or dashboard, and this website's address is not in the link. Removing the code from the link only shows an invalid-link page. Anyone with the full link can read that mailbox, so share carefully.</li>
         <li>Many tested hosts are included; only hosts that are online right now are shown. Attribution: <a href="https://mail.tm" target="_blank" rel="noopener">mail.tm</a>.</li>
       </ul>
     </section>
@@ -211,7 +211,7 @@
       </div>
       <button id="shareClose" class="icon-btn" type="button" aria-label="Close">✕</button>
     </div>
-    <p class="hint">This encrypted link opens <b>only this one mailbox</b> — its inbox and OTPs. It does not open your account, your Mails list, or the Create dashboard.</p>
+    <p class="hint">This encrypted link opens <b>only this one mailbox</b> on a separate share page — its inbox and OTPs. It does not open your account, your Mails list, or the Create dashboard, and this website's address is not in the link. If someone removes the code from the end, they only get an “Invalid or expired share link” page.</p>
     <label class="field">Encrypted share link
       <input id="shareLink" type="text" readonly autocomplete="off" spellcheck="false">
     </label>
@@ -344,6 +344,6 @@
   Many tested temp-mail hosts · only online hosts are shown · <a href="https://mail.tm" target="_blank" rel="noopener">mail.tm</a> attribution
 </footer>
 
-<script src="app.js?v=20261222-share1"></script>
+<script src="app.js?v=20261222-share2"></script>
 </body>
 </html>

@@ -8,6 +8,14 @@ const SESSION_KEY = 'muhibTempMail.session.v1';
 const BLOCKED_DOMAINS = new Set(['adultsexshop.com','g2g.com','cmcmarkets.com','offgamers.com','safufinance.vip','db-nft.nl','tradingsafely.net','xcode-cards.com']);
 const SUSPICIOUS = /(casino|betting|adult|porn|xxx|viagra|crypto-?invest|free-?money)/i;
 
+/* ===== SHARE VIEWER ADDRESS — change this ONE line if the share site moves =====
+   Share links point to this SEPARATE mailbox-only share viewer, never to this
+   main site. Removing the #share= code from a share link lands on the share
+   viewer's plain "Invalid or expired share link" page — there is no Create
+   screen, no dashboard and no link back to this main site there, and this
+   main site's address never appears in a share link. */
+const SHARE_BASE_URL = 'https://muhammadmuhib5607-debug.github.io/mail-share/';
+
 /* ---------- Storage (validated + quota-safe) ---------- */
 function sanitizeMailbox(raw){
   if(!raw || typeof raw !== 'object') return null;
@@ -1164,6 +1172,7 @@ function renderProviderSelect(){
 
 /* ---------- Host cards: online only. Card body = that host's mails, Create = new mail ---------- */
 let mailsFilter = null; // provider id or null = all mails
+let hostGridSig = '';
 function renderHostCards(){
   if(shareMode) return;
   const grid = $('hostGrid'); if(!grid) return;
@@ -1172,6 +1181,22 @@ function renderHostCards(){
   const online = onlineProviderIds();
   const ids = online.filter(id =>
     !q || Providers[id].name.toLowerCase().includes(q) || id.includes(q));
+  const sig = ids.join(',') + '|' + q;
+  if(sig === hostGridSig && grid.querySelector('.host-card')){
+    // Same cards: update counts + selected ring in place — no rebuild, no scroll/layout jump
+    // while Boss keeps tapping Create.
+    grid.querySelectorAll('.host-card').forEach(card => {
+      const id = card.dataset.host;
+      card.classList.toggle('selected', id === selected);
+      const accounts = store.mailboxes.filter(m => m.provider === id).length;
+      const line = card.querySelector('.host-accounts');
+      if(line) line.textContent = accounts + ' Account' + (accounts === 1 ? '' : 's') +
+        (providerState[id] && providerState[id].domains.length > 1
+          ? ' · ' + providerState[id].domains.length + ' domains' : '');
+    });
+    return;
+  }
+  hostGridSig = sig;
   if(!online.length){
     grid.innerHTML = '<p class="hint host-checking">Checking hosts… only online hosts will be shown here.</p>';
     return;
@@ -1245,27 +1270,47 @@ function renderDomains(){
     (st.online ? 'online now' : 'offline right now') +
     `<br>${esc(Providers[id].note)}`;
 }
+let createQueue = [];      // pending create jobs — every Create tap adds one
+let creatingMails = false; // queue processor running
 function updateCreateEnabled(){
   const anyOnline = Object.keys(Providers).some(id => providerState[id] && providerState[id].online);
   const btn = $('createBtn');
+  // While mails are being created the button stays ENABLED so Boss can keep
+  // tapping — every tap queues one more mail. No refresh, no stuck button.
   btn.disabled = !anyOnline;
-  btn.querySelector('.btn-label').textContent = anyOnline ? 'Create mailbox' : 'Waiting for a host…';
+  btn.classList.toggle('is-creating', creatingMails);
+  btn.querySelector('.spinner').hidden = !creatingMails;
+  btn.querySelector('.btn-label').textContent = !anyOnline ? 'Waiting for a host…'
+    : creatingMails
+      ? (createQueue.length ? 'Creating… (' + createQueue.length + ' more queued) — tap for more'
+                            : 'Creating… — tap for more')
+      : 'Create mailbox';
 }
-async function checkProviders(){
-  if(shareMode) return;
-  renderProviderSelect(); renderHostStatus();
-  const ids = Object.keys(Providers);
-  for(let i = 0; i < ids.length; i += 6){
-    await Promise.all(ids.slice(i, i + 6).map(async id => {
-      try{
-        const domains = await Providers[id].domains();
-        providerState[id] = {online:true, domains};
-      }catch(e){
-        providerState[id] = {online:false, domains:[], error:e.message};
-      }
-      renderProviderSelect(); renderHostStatus(); // progressive update per host
-    }));
-  }
+let providersCheckPromise = null;   // one host check at a time; results are cached in providerState
+let providersCheckedAt = 0;
+function checkProviders(force){
+  if(shareMode) return Promise.resolve();
+  if(providersCheckPromise) return providersCheckPromise; // already checking — reuse, never stack
+  // Host status/domains are cached: creating mails never re-checks hosts, and a
+  // background re-check only happens when forced or after 4 minutes.
+  if(!force && providersCheckedAt && Date.now() - providersCheckedAt < 240000) return Promise.resolve();
+  providersCheckPromise = (async () => {
+    renderProviderSelect(); renderHostStatus();
+    const ids = Object.keys(Providers);
+    for(let i = 0; i < ids.length; i += 6){
+      await Promise.all(ids.slice(i, i + 6).map(async id => {
+        try{
+          const domains = await Providers[id].domains();
+          providerState[id] = {online:true, domains};
+        }catch(e){
+          providerState[id] = {online:false, domains:[], error:e.message};
+        }
+        renderProviderSelect(); renderHostStatus(); // progressive update per host
+      }));
+    }
+    providersCheckedAt = Date.now();
+  })().finally(() => { providersCheckPromise = null; });
+  return providersCheckPromise;
 }
 
 /* ---------- Saved mailboxes ---------- */
@@ -1602,7 +1647,12 @@ function cleanUsername(raw){
   return String(raw || '').trim().toLowerCase().split('@')[0]
     .replace(/[^a-z0-9._-]/g, '').replace(/^[._-]+|[._-]+$/g, '').slice(0, 30);
 }
-async function createMailbox(){
+/* Create WITHOUT refresh: every tap on Create queues ONE more mail and the
+   queue creates them one by one in the background. The page never reloads,
+   hosts are never re-checked per create (cached providerState), the button
+   never gets stuck disabled, and Boss stays on the Create screen — each new
+   mail simply adds to the Mails list with its number. */
+function createMailbox(){
   const providerId = $('providerSelect').value;
   const domain = $('domainSelect').value;
   const msg = $('createMsg');
@@ -1613,14 +1663,51 @@ async function createMailbox(){
     msg.className = 'msg err';
     msg.textContent = 'Username is too short — use at least 3 letters/numbers, or leave it empty for a random one.';
     $('usernameInput').focus();
-    return;
+    return Promise.resolve(false);
   }
-  if(!username) username = randUser();
   if(!domain || !providerState[providerId] || !providerState[providerId].online){
     msg.className = 'msg err';
     msg.textContent = 'This host is offline right now. Choose an online host.';
-    return;
+    return Promise.resolve(false);
   }
+  if(typed.trim()){ // consume the typed name now; further rapid taps get fresh random names
+    $('usernameInput').value = '';
+    $('usernameHint').hidden = true;
+  }
+  if(!username){
+    // Unique random username: not already saved, not already queued.
+    let tries = 0;
+    do{ username = randUser(); tries++; }
+    while(tries < 60 && (store.mailboxes.some(m => m.provider === providerId &&
+            m.address === username + '@' + domain) ||
+          createQueue.some(j => j.providerId === providerId && j.domain === domain &&
+            j.username === username)));
+  }
+  return new Promise(resolve => {
+    createQueue.push({providerId, domain, username, typed: !!typed.trim(), resolve});
+    updateCreateEnabled(); // label shows queue; button stays tappable
+    processCreateQueue();
+  });
+}
+async function processCreateQueue(){
+  if(creatingMails) return;
+  creatingMails = true;
+  updateCreateEnabled();
+  while(createQueue.length){
+    const job = createQueue.shift();
+    updateCreateEnabled();
+    let ok = false;
+    try{ ok = await doCreateMailbox(job); }catch(e){ ok = false; }
+    job.resolve(ok);
+    updateCreateEnabled();
+  }
+  creatingMails = false;
+  updateCreateEnabled();
+}
+async function doCreateMailbox(job){
+  const {providerId, domain, username} = job;
+  const msg = $('createMsg');
+  const randomOnly = !!Providers[providerId].randomOnly;
   const existing = randomOnly ? null : store.mailboxes.find(m => m.provider === providerId &&
     m.address === username + '@' + domain);
   if(existing){
@@ -1630,13 +1717,11 @@ async function createMailbox(){
       ' <button type="button" class="btn ghost small" id="createViewMailsBtn">View in Mails list</button>';
     const vb = $('createViewMailsBtn'); if(vb) vb.onclick = () => setView('mails');
     toast('Already saved in Mails list ✓ ' + existing.address, 4500);
-    return;
+    return false;
   }
-  const btn = $('createBtn');
-  btn.disabled = true;
-  btn.querySelector('.spinner').hidden = false;
-  btn.querySelector('.btn-label').textContent = 'Creating…';
-  msg.className = 'msg'; msg.textContent = 'Creating mailbox on ' + Providers[providerId].name + '…';
+  msg.className = 'msg';
+  msg.textContent = 'Creating mailbox on ' + Providers[providerId].name + '…' +
+    (createQueue.length ? ' (' + createQueue.length + ' more queued)' : '');
   try{
     const created = await Providers[providerId].create(username, domain);
     const dup = store.mailboxes.find(m => m.provider === providerId && m.address === created.address);
@@ -1644,7 +1729,7 @@ async function createMailbox(){
       msg.className = 'msg ok';
       msg.textContent = 'This mailbox is already in your Mails list ✓ ' + dup.address;
       toast('Already saved in Mails list ✓ ' + dup.address, 4500);
-      return;
+      return false;
     }
     const mb = Object.assign({id: newId(), provider: providerId, label:'', unread:0,
       createdAt: new Date().toISOString()}, created);
@@ -1655,8 +1740,9 @@ async function createMailbox(){
     store.activeId = mb.id;
     saveStore();
     clearInboxState();
-    renderSaved(true); renderActive(); showInboxSkeleton();
-    // Stay on the Create screen: Boss keeps creating, each mail adds to the Mails list.
+    renderSaved(true); renderActive();
+    // Stay on the Create screen, no refresh, no scroll jump, no focus steal:
+    // Boss just keeps tapping Create and mails keep adding to the list.
     // The mailbox opens only when he taps the mail in the list.
     const warn = created.existingCount > 0
       ? ' ⚠ It already had ' + created.existingCount + ' old email(s) — someone may know this address. A random username is safer.'
@@ -1668,22 +1754,16 @@ async function createMailbox(){
       '<button type="button" class="btn ghost small" id="createCopyBtn">⧉ Copy address</button>' +
       '<button type="button" class="btn ghost small" id="createShareBtn">🔗 Share mailbox</button>' +
       '<button type="button" class="btn ghost small" id="createViewMailsBtn">View in Mails list</button></span>' +
-      '<br><span class="hint">Create another one right away, or open it from the Mails list.</span>';
+      '<br><span class="hint">Tap Create again for another mail, or open it from the Mails list.</span>';
     const cb = $('createCopyBtn'); if(cb) cb.onclick = () => copyText(mb.address, 'Address copied ✓');
     const sb = $('createShareBtn'); if(sb) sb.onclick = () => openShareModal(mb);
     const vb = $('createViewMailsBtn'); if(vb) vb.onclick = () => setView('mails');
-    toast('✓ Mail created — added to Mails list: ' + mb.address, 5000);
-    $('usernameInput').value = '';
-    $('usernameHint').hidden = true;
-    setView('create');
-    const u = $('usernameInput');
-    if(u && !u.disabled) u.focus();
+    toast('✓ Mail ' + mb.order + ' created — added to Mails list: ' + mb.address, 5000);
+    return true;
   }catch(e){
     msg.className = 'msg err';
     msg.textContent = 'Could not create mailbox: ' + e.message + '. Try another username or host.';
-  } finally {
-    btn.querySelector('.spinner').hidden = true;
-    updateCreateEnabled();
+    return false;
   }
 }
 
@@ -1799,8 +1879,11 @@ function validateCompose(){
    fragment (#share=…), which browsers never send to a server.
    Anyone with the full link can read that mailbox — that is the point of
    sharing. Cutting/editing any part breaks decryption (GCM tag check), so a
-   tampered link opens nothing. The shared view has no Create screen, no
-   Mails list, no account and no navigation to the dashboard. */
+   tampered link opens nothing. New links point to the SEPARATE share viewer
+   (SHARE_BASE_URL) which has no Create screen, no Mails list, no account and
+   no navigation or link to this main site — stripping the code lands on its
+   invalid-link page only. Old #share= links on this site still open the
+   locked mailbox-only view below (backward compatibility). */
 function b64urlEncode(bytes){
   let bin = '';
   const arr = new Uint8Array(bytes);
@@ -1827,7 +1910,8 @@ async function makeShareLink(mb){
     key, new TextEncoder().encode(JSON.stringify(payload)));
   const rawKey = await crypto.subtle.exportKey('raw', key);
   const token = ['v1', b64urlEncode(iv), b64urlEncode(ct), b64urlEncode(rawKey)].join('.');
-  return location.origin + location.pathname + '#share=' + token;
+  const base = SHARE_BASE_URL.endsWith('/') ? SHARE_BASE_URL : SHARE_BASE_URL + '/';
+  return base + '#share=' + token; // separate share viewer — main site address stays hidden
 }
 async function decryptShareToken(token){
   const parts = String(token || '').split('.');
@@ -2152,7 +2236,8 @@ document.addEventListener('keydown', e => {
 
 /* Public API (future backend/Firebase/Supabase can replace the storage layer behind these) */
 window.MuhibTempMail = {signupAccount, loginAccount, logoutAccount, changePassword,
-  makeShareLink, decryptShareToken, openShareModal, createMailbox, setView,
+  makeShareLink, decryptShareToken, openShareModal, createMailbox, setView, SHARE_BASE_URL,
+  get createQueueLength(){ return createQueue.length; }, get creatingMails(){ return creatingMails; },
   get shareMode(){ return shareMode; }, get sharedMailbox(){ return sharedMailbox; },
   deleteAccount, currentUser, openAuth, openAccountModal,
   get store(){ return store; }, saveStore, renderSaved, renderActive, Providers,
@@ -2174,11 +2259,11 @@ if(shareMatch){
 }
 setInterval(() => { if(!document.hidden && activeMailbox()) refreshInbox(true); }, 8000);
 setInterval(() => { if(!document.hidden) checkSavedCounts(); }, 120000);
-setInterval(() => { if(!document.hidden) checkProviders(); }, 300000); // hosts may come back
+setInterval(() => { if(!document.hidden) checkProviders(true); }, 300000); // hosts may come back
 document.addEventListener('visibilitychange', () => {
   if(!document.hidden && activeMailbox()) refreshInbox(true);
 });
-window.addEventListener('online', () => { checkProviders(); refreshInbox(true); });
+window.addEventListener('online', () => { checkProviders(true); refreshInbox(true); });
 
 /* QRCode for JavaScript — MIT License, Copyright (c) 2012 davidshimjs.
    Inlined so QR codes are generated locally (address never leaves the device). */
