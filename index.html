@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Muhib Temp Mail — Free Temporary Email for OTP</title>
+<meta name="description" content="Create a free temporary email address, receive OTP codes instantly, and save your mailboxes in your browser for future use.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Cpath d='M12 20h40v24H12z' fill='white' opacity='.95'/%3E%3Cpath d='M12 20l20 14 20-14' stroke='%236366f1' stroke-width='4' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">✉</div>
+    <div>
+      <h1>Muhib Temp Mail</h1>
+      <p>Free temporary email · OTP ready</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span id="hostStatus" class="host-status">Checking hosts…</span>
+    <button id="themeBtn" class="icon-btn" title="Dark / Light">🌙</button>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Left: create + saved -->
+  <aside class="panel side">
+    <section class="card">
+      <h2>➕ Create new mailbox</h2>
+      <label>Host (provider)
+        <select id="providerSelect"></select>
+      </label>
+      <label>Domain
+        <select id="domainSelect"></select>
+      </label>
+      <label>Username <span class="hint">(empty = random)</span>
+        <div class="row">
+          <input id="usernameInput" type="text" placeholder="e.g. muhib123" autocomplete="off" spellcheck="false">
+          <button id="randomBtn" class="btn ghost" title="Random username">🎲</button>
+        </div>
+      </label>
+      <button id="createBtn" class="btn primary big">Create mailbox</button>
+      <p id="createMsg" class="msg"></p>
+      <div id="providerInfo" class="provider-info"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>💾 Saved mailboxes</h2>
+        <span id="savedCount" class="badge">0</span>
+      </div>
+      <p class="hint">Saved in this browser, so you can reuse the same address later. Export a backup to use them on another device.</p>
+      <div id="savedList" class="saved-list"></div>
+      <div class="row wrap">
+        <button id="exportBtn" class="btn ghost small">⬇ Export backup</button>
+        <label class="btn ghost small file-label">⬆ Import backup
+          <input id="importFile" type="file" accept=".json,application/json" hidden>
+        </label>
+      </div>
+    </section>
+
+    <section class="card small-text">
+      <h2>ℹ️ Good to know</h2>
+      <ul>
+        <li>Your saved addresses stay in <b>this browser</b> until you delete them.</li>
+        <li>Messages are kept by the host only for a limited time, so copy important OTPs quickly.</li>
+        <li>Do not use temp mail for banking or very important accounts.</li>
+        <li>Hosts: Temp-Mail-Free, Guerrilla Mail, and <a href="https://mail.tm" target="_blank" rel="noopener">mail.tm</a> / mail.gw when their domains are available.</li>
+      </ul>
+    </section>
+  </aside>
+
+  <!-- Right: inbox -->
+  <section class="panel main-panel">
+    <div class="card address-card">
+      <div class="address-main">
+        <span class="label">Your temporary email address</span>
+        <div id="activeAddress" class="address">No mailbox yet — create one 👈</div>
+        <div id="activeMeta" class="hint"></div>
+        <div class="row wrap">
+          <button id="copyBtn" class="btn primary" disabled>📋 Copy address</button>
+          <button id="qrBtn" class="btn ghost" disabled>▦ QR code</button>
+          <button id="refreshBtn" class="btn ghost" disabled>↻ Refresh inbox</button>
+          <span id="pollInfo" class="hint"></span>
+        </div>
+      </div>
+      <div id="qrBox" class="qr-box" hidden>
+        <img id="qrImg" alt="QR code for email address" width="160" height="160">
+        <span class="hint">Scan to copy</span>
+      </div>
+    </div>
+
+    <div id="otpCard" class="otp-card" hidden>
+      <div>
+        <span class="label">🔑 Latest OTP / verification code</span>
+        <div id="otpCode" class="otp-code">------</div>
+        <div id="otpFrom" class="hint"></div>
+      </div>
+      <button id="copyOtpBtn" class="btn primary big">Copy OTP</button>
+    </div>
+    <div id="linkCard" class="link-card" hidden></div>
+
+    <div class="card inbox-card">
+      <div class="card-head">
+        <h2>📥 Inbox <span id="unreadBadge" class="badge" hidden>0 new</span></h2>
+        <input id="searchInput" type="search" placeholder="Search mail…">
+      </div>
+      <div id="inboxList" class="inbox-list">
+        <div class="empty">Create a mailbox, then use the address anywhere. OTP emails will appear here automatically.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Reader modal -->
+<div id="readerModal" class="modal" hidden>
+  <div class="modal-box">
+    <div class="modal-head">
+      <div>
+        <h3 id="readerSubject">Message</h3>
+        <p id="readerMeta" class="hint"></p>
+      </div>
+      <button id="readerClose" class="icon-btn">✕</button>
+    </div>
+    <div id="readerOtp"></div>
+    <div class="row wrap">
+      <button id="readerTextBtn" class="btn ghost small">Plain text</button>
+      <button id="readerHtmlBtn" class="btn ghost small">HTML view</button>
+      <button id="readerDeleteBtn" class="btn danger small">🗑 Delete message</button>
+    </div>
+    <pre id="readerText" class="reader-text"></pre>
+    <iframe id="readerHtml" class="reader-html" sandbox="" hidden title="Email content"></iframe>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<footer>
+  Muhib Temp Mail · Made for quick OTP signups · Addresses saved locally in your browser ·
+  Powered by Temp-Mail-Free, Guerrilla Mail and <a href="https://mail.tm" target="_blank" rel="noopener">mail.tm</a>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
