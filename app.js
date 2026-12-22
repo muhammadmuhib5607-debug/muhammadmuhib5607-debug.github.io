@@ -400,6 +400,96 @@ function mailTmAdapter(base, name){
 }
 Providers.mailtm = mailTmAdapter('https://api.mail.tm', 'mail.tm');
 Providers.mailgw = mailTmAdapter('https://api.mail.gw', 'mail.gw');
+/* ---------- GrabMail network: grabmail.io / mixozia.com / linqmail.com ----------
+   Public API, no key, CORS open (live-tested 2026-12-22). Address exists the
+   moment mail arrives; anyone who knows the address can read it. 30-day retention. */
+let grabDomainsCache = null;
+function grabAdapter(domain){
+  return {
+    name: domain,
+    note: 'GrabMail network host — zero setup, no password. Anyone who knows the address can read its inbox, so use a random username and keep it private. Messages are deleted after 30 days.',
+    _bodyCache: new Map(),
+    async domains(){
+      if(!grabDomainsCache){
+        grabDomainsCache = fetchJSON('https://grabmail.io/api/v1/domains', {}, 12000)
+          .catch(e => { grabDomainsCache = null; throw e; });
+      }
+      const d = await grabDomainsCache;
+      const list = (d && d.public) || [];
+      if(!list.includes(domain)) throw new Error('Domain not available right now');
+      return [domain];
+    },
+    async create(username, dom){
+      const address = username + '@' + dom;
+      const existing = await this.list({address, username, domain: dom}, {light:true});
+      return {address, username, domain: dom, secret:{}, existingCount: existing.length};
+    },
+    async list(mb, opts = {}){
+      const d = await fetchJSON(
+        'https://grabmail.io/api/v1/mailbox?address=' + encodeURIComponent(mb.address) + '&limit=50',
+        {}, 15000);
+      const out = [];
+      for(const e of (d.messages || []).slice(0, 25)){
+        const id = String(e.id);
+        let full = this._bodyCache.get(mb.id + ':' + id) || null;
+        if(!full && !opts.light){
+          try{
+            full = await fetchJSON(
+              'https://grabmail.io/api/v1/message/' + encodeURIComponent(id) +
+              '?mailbox=' + encodeURIComponent(mb.address), {}, 15000);
+            if(full) this._bodyCache.set(mb.id + ':' + id, full);
+          }catch(err){ full = null; }
+        }
+        const src = full || e;
+        out.push({
+          id,
+          from: src.from || e.from || 'Unknown',
+          subject: src.subject || e.subject || '(no subject)',
+          date: src.date || e.date || '',
+          text: src.text || stripHtml(src.html || ''),
+          html: src.html || ''
+        });
+      }
+      return out;
+    },
+    async remove(mb, id){
+      await fetchJSON(
+        'https://grabmail.io/api/v1/message/' + encodeURIComponent(id) +
+        '?mailbox=' + encodeURIComponent(mb.address), {method:'DELETE'}, 15000);
+      this._bodyCache.delete(mb.id + ':' + id);
+    }
+  };
+}
+Providers.grabmail = grabAdapter('grabmail.io');
+Providers.mixozia = grabAdapter('mixozia.com');
+Providers.linqmail = grabAdapter('linqmail.com');
+
+/* ---------- Screenshot hosts jo browser se kaam NAHI karte (live-tested 2026-12-22) ----------
+   Sach ye hai: in ki API ya to hai hi nahi, ya browser (CORS) se blocked hai.
+   Is liye ye host list mein saaf Offline dikhte hain — jhoot-moot Online nahi. */
+function unavailableHost(name, reason, note){
+  return {
+    name, note, unavailable: true,
+    async domains(){ throw new Error(reason); },
+    async create(){ throw new Error(reason); },
+    async list(){ throw new Error(reason); },
+    async remove(){ throw new Error(reason); }
+  };
+}
+Providers.harakiri = unavailableHost('harakirimail.com',
+  'API available nahi — site browser se blocked hai',
+  'HarakiriMail ki koi public API nahi mili aur site direct requests block karti hai (403), is liye ye host is website se nahi chal sakta.');
+Providers.catchmail = unavailableHost('catchmail.io',
+  'API hai lekin browser se blocked (CORS)',
+  'Catchmail ki free API hai, lekin wo doosri websites (browser) se access allow nahi karti, is liye yahan inbox nahi khul sakta.');
+Providers.throwaway = unavailableHost('throwawaymail.app',
+  'API hai lekin browser se blocked (CORS)',
+  'ThrowawayMail ki free API hai (10 minute wale mailbox), lekin browser access allow nahi, is liye yahan nahi chal sakta.');
+Providers.grrla = unavailableHost('grr.la',
+  'API se ye domain nahi milta',
+  'grr.la Guerrilla Mail ka domain hai, lekin un ki API sirf guerrillamailblock.com address deti hai — upar Guerrilla Mail host use karo.');
+
+
 
 /* ---------- Accounts (local-only auth; storage layer ready for a future backend) ----------
    Accounts + each account's mails/settings live in localStorage on this device.
@@ -697,6 +787,42 @@ function renderProviderSelect(){
   sel.value = (prev && providerState[prev] && providerState[prev].online) ? prev : (firstOnline || 'tmf');
   renderDomains();
   updateCreateEnabled();
+  renderHostCards();
+}
+
+/* ---------- Host cards (screenshot-style organized list) ---------- */
+function renderHostCards(){
+  const grid = $('hostGrid'); if(!grid) return;
+  const q = (($('hostSearch') && $('hostSearch').value) || '').trim().toLowerCase();
+  const selected = $('providerSelect').value;
+  const ids = Object.keys(Providers).filter(id =>
+    !q || Providers[id].name.toLowerCase().includes(q) || id.includes(q));
+  grid.innerHTML = ids.length ? ids.map(id => {
+    const st = providerState[id];
+    const online = !!(st && st.online);
+    const accounts = store.mailboxes.filter(m => m.provider === id).length;
+    const status = !st ? 'Checking…' : online ? '● Online · LIVE' : '○ Offline';
+    return `<button type="button" class="host-card ${online ? 'online' : 'offline'} ${id === selected ? 'selected' : ''}"
+      data-host="${id}" aria-pressed="${id === selected}">
+      <span class="host-name">${esc(Providers[id].name)}</span>
+      <span class="host-status-line ${online ? 'on' : 'off'}">${status}</span>
+      <span class="host-accounts">${accounts} Account${accounts === 1 ? '' : 's'}${online && st.domains.length > 1 ? ' · ' + st.domains.length + ' domains' : ''}</span>
+    </button>`;
+  }).join('') : '<p class="hint">Koi host nahi mila — search change karo.</p>';
+  grid.querySelectorAll('.host-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const id = card.dataset.host;
+      const st = providerState[id];
+      if(st && st.online){
+        $('providerSelect').value = id;
+        renderDomains(); renderHostCards();
+        $('createMsg').textContent = '';
+        toast(Providers[id].name + ' select ho gaya ✓ Ab mailbox banao');
+      }else{
+        toast(Providers[id].name + ' offline hai: ' + ((st && st.error) || Providers[id].note));
+      }
+    });
+  });
 }
 function renderDomains(){
   const id = $('providerSelect').value || 'tmf';
@@ -749,6 +875,7 @@ function renderSaved(force){
   const sig = store.activeId + '|' + store.mailboxes.map(m =>
     [m.id, m.order, m.address, m.label, m.unread, m.provider, m.domain, m.createdAt].join(':')).join('|');
   $('savedCount').textContent = store.mailboxes.length;
+  if(typeof renderHostCards === 'function' && $('hostGrid')) renderHostCards();
   if(typeof renderAccount === 'function' && $('accountSummary')) renderAccount();
   const totalUnread = store.mailboxes.reduce((n, m) => n + (m.unread || 0), 0);
   const navBadge = $('navSavedBadge');
@@ -1132,17 +1259,30 @@ async function importBackup(file){
   }catch(e){ toast('Import failed: file is not a valid backup'); }
 }
 
-/* ---------- Mobile views ---------- */
+/* ---------- Separate screens (ALL widths: desktop top tabs + mobile bottom nav) ----------
+   Ek waqt mein sirf ek screen: Create / Mails (sirf list) / Mailbox.
+   JS hidden attribute bhi set karta hai taake purani cached CSS ho tab bhi screens alag rahein. */
 function setView(view){
   if(view === 'inbox') view = 'mailbox';   // purane naam
   if(view === 'saved') view = 'mails';
   if(!['create','mails','mailbox'].includes(view)) view = 'create';
   document.body.dataset.view = view;
-  document.querySelectorAll('.mobile-nav button').forEach(b =>
-    b.classList.toggle('active', b.dataset.view === view));
+  const show = {
+    create:  ['sidePanel','accountCard','createCard','goodCard'],
+    mails:   ['sidePanel','savedCard'],
+    mailbox: ['mainPanel']
+  }[view];
+  ['sidePanel','accountCard','createCard','goodCard','savedCard','mainPanel'].forEach(id => {
+    const el = $(id); if(el) el.hidden = !show.includes(id);
+  });
+  document.querySelectorAll('.view-nav button').forEach(b => {
+    const on = b.dataset.view === view;
+    b.classList.toggle('active', on);
+    if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+  });
   window.scrollTo({top:0, behavior:'smooth'});
 }
-document.querySelectorAll('.mobile-nav button').forEach(b =>
+document.querySelectorAll('.view-nav button').forEach(b =>
   b.addEventListener('click', () => setView(b.dataset.view)));
 
 /* ---------- Wire up ---------- */
@@ -1156,7 +1296,8 @@ $('themeBtn').onclick = () => {
   store.theme = store.theme === 'dark' ? 'light' : 'dark';
   saveStore(); applyTheme();
 };
-$('providerSelect').onchange = () => { renderDomains(); $('createMsg').textContent = ''; };
+$('providerSelect').onchange = () => { renderDomains(); renderHostCards(); $('createMsg').textContent = ''; };
+if($('hostSearch')) $('hostSearch').addEventListener('input', renderHostCards);
 $('randomBtn').onclick = () => { $('usernameInput').value = randUser(); $('usernameHint').hidden = true; };
 $('createBtn').onclick = createMailbox;
 $('usernameInput').addEventListener('keydown', e => { if(e.key === 'Enter') createMailbox(); });
