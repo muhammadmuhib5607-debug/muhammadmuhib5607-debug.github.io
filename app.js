@@ -484,6 +484,7 @@ function renderSaved(force){
             clearInboxState();
           }
           saveStore(); renderSaved(true); renderActive(); refreshInbox();
+          if(!activeMailbox()) setView('create');
           toast('Mailbox deleted');
         }
         return;
@@ -521,6 +522,7 @@ function renderActive(){
     ? (mb.label ? mb.label + ' · ' : '') + Providers[mb.provider].name + ' · saved in this browser for reuse'
     : 'Pick a host on the left, then tap Create mailbox.';
   $('copyBtn').disabled = $('qrBtn').disabled = $('refreshBtn').disabled = !mb;
+  $('startCreateBtn').hidden = !!mb;
   if(!mb){
     $('pollInfo').textContent = '';
     $('inboxList').innerHTML =
@@ -652,6 +654,7 @@ function openMessage(id){
   $('readerText').textContent = m.text || '(empty message)';
   setReaderView(m.html ? 'html' : 'text', m);
   $('readerModal').hidden = false;
+  document.body.classList.add('modal-open');
   $('readerClose').focus();
 }
 function setReaderView(view, m){
@@ -828,6 +831,7 @@ $('usernameInput').addEventListener('input', e => {
     hint.textContent = 'Will be created as: ' + (cleaned || '(random)');
   }else hint.hidden = true;
 });
+$('startCreateBtn').onclick = () => { setView('create'); $('createCard').scrollIntoView({behavior:'smooth', block:'start'}); };
 $('copyBtn').onclick = () => { const mb = activeMailbox(); if(mb) copyText(mb.address, 'Address copied ✓'); };
 $('refreshBtn').onclick = () => refreshInbox();
 $('qrBtn').onclick = () => {
@@ -863,7 +867,7 @@ $('importFile').addEventListener('change', e => {
   if(e.target.files[0]) importBackup(e.target.files[0]);
   e.target.value = '';
 });
-function closeReader(){ $('readerModal').hidden = true; currentReader = null; }
+function closeReader(){ $('readerModal').hidden = true; document.body.classList.remove('modal-open'); currentReader = null; }
 $('readerClose').onclick = closeReader;
 $('readerModal').addEventListener('click', e => { if(e.target === $('readerModal')) closeReader(); });
 document.addEventListener('keydown', e => {
@@ -894,7 +898,7 @@ $('readerDeleteBtn').onclick = async () => {
 
 /* ---------- Boot ---------- */
 applyTheme();
-setView('inbox');
+setView(activeMailbox() ? 'inbox' : 'create');
 renderSaved(true);
 renderActive();
 if(activeMailbox()) showInboxSkeleton();

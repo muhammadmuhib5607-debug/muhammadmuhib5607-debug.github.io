@@ -33,7 +33,7 @@
   <aside class="panel side" id="sidePanel">
     <section class="card create-card" id="createCard" aria-labelledby="createTitle">
       <div class="card-head">
-        <h2 id="createTitle"><span class="head-icon">＋</span> Create new mailbox</h2>
+        <h2 id="createTitle"><span class="head-icon">1</span> Create new mailbox</h2>
         <span class="chip chip-free">FREE</span>
       </div>
 
@@ -63,7 +63,8 @@
       </div>
       <p class="hint">Saved in this browser, so you can reuse the same address later. Export a backup to use them on another device.</p>
       <div id="savedList" class="saved-list"></div>
-      <div class="row wrap">
+      <p class="sub-head">Backup — doosri device ke liye</p>
+      <div class="row wrap backup-row">
         <button id="exportBtn" class="btn ghost small" type="button">⬇ Export backup</button>
         <label class="btn ghost small file-label" for="importFile">⬆ Import backup</label>
         <input id="importFile" type="file" accept=".json,application/json" hidden>
@@ -84,9 +85,14 @@
 
   <!-- Right column -->
   <section class="panel main-panel" id="mainPanel">
+    <div class="step-strip" aria-label="How it works">
+      <div class="step"><b>1</b><span>Mailbox banao<small>Create a free address</small></span></div>
+      <div class="step"><b>2</b><span>Address copy karo<small>Use it for signup</small></span></div>
+      <div class="step"><b>3</b><span>OTP yahan milega<small>Code appears in Inbox</small></span></div>
+    </div>
     <div class="card address-card">
       <div class="address-main">
-        <span class="label">Your temporary email address</span>
+        <span class="label">2 · Your temporary email address — copy &amp; use it</span>
         <div id="activeAddress" class="address">No mailbox yet — create one</div>
         <div id="activeMeta" class="hint"></div>
         <div class="row wrap address-actions">
@@ -95,6 +101,7 @@
           <button id="refreshBtn" class="btn ghost" type="button" disabled>↻ Refresh</button>
           <span id="pollInfo" class="poll-info" role="status"></span>
         </div>
+        <button id="startCreateBtn" class="btn primary big" type="button" hidden>＋ Pehle mailbox banao (Create mailbox)</button>
       </div>
       <div id="qrBox" class="qr-box" hidden>
         <div id="qrImg" role="img" aria-label="QR code for email address"></div>
@@ -114,7 +121,7 @@
 
     <div class="card inbox-card" id="inboxCard">
       <div class="card-head inbox-head">
-        <h2>📥 Inbox <span id="unreadBadge" class="badge badge-green" hidden>0 new</span></h2>
+        <h2>3 · 📥 Inbox — OTP yahan aayega <span id="unreadBadge" class="badge badge-green" hidden>0 new</span></h2>
         <div class="inbox-tools">
           <button id="markReadBtn" class="btn ghost small" type="button" hidden>✓ Mark all read</button>
           <div class="search-wrap">

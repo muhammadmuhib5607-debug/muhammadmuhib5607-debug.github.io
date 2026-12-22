@@ -13,6 +13,9 @@
   --input-bg:#ffffff;
 }
 *{box-sizing:border-box}
+/* hidden must always win over display rules (.modal/.otp-card/etc.) — popup bug fix */
+[hidden]{display:none!important}
+body.modal-open{overflow:hidden}
 html{scroll-behavior:smooth}
 body{
   margin:0;min-height:100vh;color:var(--text);
@@ -283,8 +286,6 @@ footer{
   /* Inbox first on mobile: main panel shows, side sections toggled by bottom nav */
   body[data-view="inbox"] #sidePanel{display:none}
   body[data-view="create"] #mainPanel,body[data-view="saved"] #mainPanel{display:none}
-  body[data-view="create"] #savedCard,body[data-view="create"] .small-text{display:none}
-  body[data-view="saved"] #createCard,body[data-view="saved"] .small-text{display:none}
   .address-card{flex-direction:column;align-items:stretch}
   .qr-box{align-self:center}
   .otp-card{flex-direction:column;align-items:stretch;text-align:center}
@@ -292,7 +293,6 @@ footer{
   .inbox-card input[type="search"]{width:100%}
   .inbox-tools{width:100%}
   .search-wrap{flex:1;min-width:0}
-  .host-status{display:none}
   .brand h1{font-size:19px}
   .brand p{font-size:12px}
   .topbar{padding:11px 14px}
@@ -320,4 +320,22 @@ footer{
   }
   .modal{padding:8px}
   .modal-box{padding:17px;max-height:96vh;border-radius:18px}
+}
+
+/* --- Organized layout helpers --- */
+.step-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.step{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--border);
+  border-radius:15px;padding:11px 13px;font-size:13px;font-weight:700;line-height:1.35}
+.step b{width:27px;height:27px;flex-shrink:0;border-radius:50%;background:var(--grad);color:#fff;
+  display:grid;place-items:center;font-size:13px}
+.step small{display:block;color:var(--muted);font-weight:600;font-size:11.5px}
+.sub-head{margin:18px 0 9px;font-size:12px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.backup-row{margin-top:0}
+@media(max-width:940px){
+  .step-strip{grid-template-columns:1fr;gap:8px}
+  .topbar{flex-wrap:wrap}
+  .top-actions{margin-left:auto}
+  .host-status{display:inline-flex;order:3;flex-basis:100%;justify-content:center;padding:6px 10px;font-size:12px}
+  body[data-view="create"] #savedCard{display:none}
+  body[data-view="saved"] #createCard{display:none}
 }
