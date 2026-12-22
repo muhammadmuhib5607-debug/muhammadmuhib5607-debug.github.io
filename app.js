@@ -14,7 +14,7 @@ const SUSPICIOUS = /(casino|betting|adult|porn|xxx|viagra|crypto-?invest|free-?m
    viewer's plain "Invalid or expired share link" page — there is no Create
    screen, no dashboard and no link back to this main site there, and this
    main site's address never appears in a share link. */
-const SHARE_BASE_URL = 'https://muhammadmuhib5607-debug.github.io/mail-share/';
+const SHARE_BASE_URL = 'https://muhib-mail-share.onrender.com/';
 
 /* ---------- Storage (validated + quota-safe) ---------- */
 function sanitizeMailbox(raw){
