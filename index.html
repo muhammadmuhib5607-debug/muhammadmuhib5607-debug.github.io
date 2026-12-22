@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Cpath d='M12 20h40v24H12z' fill='white' opacity='.95'/%3E%3Cpath d='M12 20l20 14 20-14' stroke='%236366f1' stroke-width='4' fill='none'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body data-view="create">
 <div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
 
 <header class="topbar">
@@ -29,6 +29,12 @@
   </div>
 </header>
 
+<nav class="mobile-nav view-nav" aria-label="Sections">
+  <button type="button" data-view="create" class="active"><span>＋</span>Create</button>
+  <button type="button" data-view="mails"><span>📬</span>Mails <em id="navSavedBadge" hidden></em></button>
+  <button type="button" data-view="mailbox"><span>📥</span>Mailbox</button>
+</nav>
+
 <main class="layout">
   <!-- Left column -->
   <aside class="panel side" id="sidePanel">
@@ -39,12 +45,18 @@
       </div>
       <div id="accountSummary" class="account-summary"></div>
       <div class="row wrap" id="accountActions"></div>
+      <p class="sub-head">Backup — doosri device ke liye</p>
+      <div class="row wrap backup-row">
+        <button id="exportBtn" class="btn ghost small" type="button">⬇ Export backup</button>
+        <label class="btn ghost small file-label" for="importFile">⬆ Import backup</label>
+        <input id="importFile" type="file" accept=".json,application/json" hidden>
+      </div>
       <p class="hint account-note">Account aur mails isi browser/device mein hamesha save rehte hain jab tak aap delete na karein ya browser data clear na karein. Ye static website hai, is liye doosri device par sync nahi hota — backup export karke le ja sakte hain.</p>
     </section>
 
     <section class="card create-card" id="createCard" aria-labelledby="createTitle">
       <div class="card-head">
-        <h2 id="createTitle"><span class="head-icon">1</span> Create new mailbox</h2>
+        <h2 id="createTitle"><span class="head-icon">＋</span> Create new mailbox</h2>
         <span class="chip chip-free">FREE</span>
       </div>
 
@@ -57,7 +69,7 @@
       <label class="field" for="usernameInput">Username <span class="hint">(empty = random, safest)</span></label>
       <div class="row">
         <input id="usernameInput" type="text" placeholder="e.g. muhib123" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30">
-        <button id="randomBtn" class="btn ghost" type="button" title="Random username" aria-label="Random username">🎲</button>
+        <button id="randomBtn" class="btn ghost" type="button" title="Random username">🎲 Random</button>
       </div>
       <p id="usernameHint" class="field-hint" hidden></p>
       <button id="createBtn" class="btn primary big" type="button">
@@ -67,22 +79,16 @@
       <div id="providerInfo" class="provider-info"></div>
     </section>
 
-    <section class="card" id="savedCard" aria-labelledby="savedTitle">
+    <section class="card mails-card" id="savedCard" aria-labelledby="savedTitle">
       <div class="card-head">
         <h2 id="savedTitle"><span class="head-icon">📬</span> Mails</h2>
         <span id="savedCount" class="badge">0</span>
       </div>
-      <p class="hint">Jo mails bante jayenge wo yahan numbering (1, 2, 3…) se list mein aate jayenge. Kisi mail par click karo, usi ka mailbox/inbox foran khul jayega. Ye aap ke account (ya guest mode) mein isi browser mein save rehte hain.</p>
+      <p class="hint">Sab se naya mail sab se upar hoga, apne number ke sath. Kisi mail par click karo — usi ka mailbox khul jayega, OTP wahan milega.</p>
       <div id="savedList" class="saved-list"></div>
-      <p class="sub-head">Backup — doosri device ke liye</p>
-      <div class="row wrap backup-row">
-        <button id="exportBtn" class="btn ghost small" type="button">⬇ Export backup</button>
-        <label class="btn ghost small file-label" for="importFile">⬆ Import backup</label>
-        <input id="importFile" type="file" accept=".json,application/json" hidden>
-      </div>
     </section>
 
-    <section class="card small-text">
+    <section class="card small-text" id="goodCard">
       <h2><span class="head-icon">i</span> Good to know</h2>
       <ul>
         <li>Login karne se aap ke mails aap ke <b>account</b> mein save rehte hain, isi browser/device par, jab tak aap delete na karein.</li>
@@ -97,20 +103,22 @@
 
   <!-- Right column -->
   <section class="panel main-panel" id="mainPanel">
-    <div class="step-strip" aria-label="How it works">
-      <div class="step"><b>1</b><span>Mailbox banao<small>Create a free address</small></span></div>
-      <div class="step"><b>2</b><span>Address copy karo<small>Use it for signup</small></span></div>
-      <div class="step"><b>3</b><span>OTP yahan milega<small>Code appears in Inbox</small></span></div>
+    <div class="mailbox-bar">
+      <button id="backToMailsBtn" class="btn ghost" type="button">← Mails list</button>
+      <span class="mailbox-bar-title">📥 Mailbox</span>
+      <button id="goCreateBtn" class="btn ghost" type="button">＋ Naya mail</button>
     </div>
     <div class="card address-card">
       <div class="address-main">
-        <span class="label">2 · Your temporary email address — copy &amp; use it</span>
+        <span class="label">Your temporary email address — copy &amp; use it</span>
         <div id="activeAddress" class="address">No mailbox yet — create one</div>
         <div id="activeMeta" class="hint"></div>
         <div class="row wrap address-actions">
           <button id="copyBtn" class="btn primary" type="button" disabled>⧉ Copy address</button>
           <button id="qrBtn" class="btn ghost" type="button" disabled aria-expanded="false">▦ QR code</button>
           <button id="refreshBtn" class="btn ghost" type="button" disabled>↻ Refresh</button>
+          <button id="renameBtn" class="btn ghost" type="button" disabled>✏ Rename</button>
+          <button id="deleteMailboxBtn" class="btn ghost danger-text" type="button" disabled>🗑 Delete</button>
           <span id="pollInfo" class="poll-info" role="status"></span>
         </div>
         <button id="startCreateBtn" class="btn primary big" type="button" hidden>＋ Pehle mailbox banao (Create mailbox)</button>
@@ -133,7 +141,7 @@
 
     <div class="card inbox-card" id="inboxCard">
       <div class="card-head inbox-head">
-        <h2>3 · 📥 Inbox — OTP yahan aayega <span id="unreadBadge" class="badge badge-green" hidden>0 new</span></h2>
+        <h2>📥 Inbox — OTP yahan aayega <span id="unreadBadge" class="badge badge-green" hidden>0 new</span></h2>
         <div class="inbox-tools">
           <button id="markReadBtn" class="btn ghost small" type="button" hidden>✓ Mark all read</button>
           <div class="search-wrap">
@@ -147,11 +155,6 @@
   </section>
 </main>
 
-<nav class="mobile-nav" aria-label="Sections">
-  <button type="button" data-view="inbox" class="active"><span>📥</span>Inbox</button>
-  <button type="button" data-view="create"><span>＋</span>Create</button>
-  <button type="button" data-view="saved"><span>📬</span>Mails <em id="navSavedBadge" hidden></em></button>
-</nav>
 
 <!-- Reader modal -->
 <div id="readerModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="readerSubject">

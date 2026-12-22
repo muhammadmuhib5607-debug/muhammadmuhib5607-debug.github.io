@@ -523,7 +523,7 @@ function activateProfile(){
   renderAccount();
   renderSaved(true);
   renderActive();
-  setView(activeMailbox() ? 'inbox' : 'create');
+  setView(document.body.dataset.view || 'create');
   if(activeMailbox()) showInboxSkeleton();
   refreshInbox();
 }
@@ -763,74 +763,58 @@ function renderSaved(force){
       Abhi koi mail nahi bana.<br>Pehla mailbox banao, wo yahan <b>Mail 1</b> ban kar list mein aa jayega.
       <br><button class="btn primary small empty-create" type="button">＋ Pehla mailbox banao</button></div>`;
     const go = box.querySelector('.empty-create');
-    if(go) go.addEventListener('click', () => {
-      setView('create');
-      $('createCard').scrollIntoView({behavior:'smooth', block:'start'});
-    });
+    if(go) go.addEventListener('click', () => setView('create'));
     return;
   }
-  box.innerHTML = store.mailboxes.map((mb, i) => `
-    <div class="saved-item mail-item ${mb.id === store.activeId ? 'active' : ''}" data-id="${esc(mb.id)}" data-number="${i + 1}" tabindex="0" role="button"
-         aria-label="Open Mail ${i + 1}: ${esc(mb.address)}" title="Click karo — is mail ka inbox khulega">
-      <span class="mail-number" aria-hidden="true">${i + 1}</span>
+  // Newest created mail sab se upar, number = creation sequence
+  // (pehla bana = 1 neeche, doosra = 2 us ke upar, teesra = 3 sab se upar…)
+  const newestFirst = store.mailboxes.slice().reverse();
+  box.innerHTML = newestFirst.map(mb => {
+    const num = mb.order || (store.mailboxes.indexOf(mb) + 1);
+    return `
+    <div class="saved-item mail-item ${mb.id === store.activeId ? 'active' : ''}" data-id="${esc(mb.id)}" data-number="${num}" tabindex="0" role="button"
+         aria-label="Open Mail ${num}: ${esc(mb.address)}" title="Click karo — is mail ka mailbox khulega">
+      <span class="mail-number" aria-hidden="true">${num}</span>
       <div class="saved-main">
         <div class="addr">${mb.label ? esc(mb.label) + ' · ' : ''}${esc(mb.address)}</div>
-        <div class="meta"><span>Mail ${i + 1}</span><span>${esc(Providers[mb.provider].name)}</span><span>@${esc(mb.domain)}</span>
+        <div class="meta"><span>Mail ${num}</span><span>${esc(Providers[mb.provider].name)}</span><span>@${esc(mb.domain)}</span>
         ${fmtCreated(mb) ? `<span>${esc(fmtCreated(mb))}</span>` : ''}
-        ${mb.unread ? `<span class="new-badge">${mb.unread} new</span>` : ''}</div>
-        <div class="actions">
-          <button class="mini" data-act="open" type="button">📥 Open inbox</button>
-          <button class="mini" data-act="copy" type="button">Copy</button>
-          <button class="mini" data-act="rename" type="button">Rename</button>
-          <button class="mini danger" data-act="delete" type="button">Delete</button>
-        </div>
+        ${mb.unread ? `<span class="new-badge">${mb.unread} new</span>` : ''}
+        ${mb.id === store.activeId ? '<span class="open-tag">Khula hai</span>' : ''}</div>
       </div>
-    </div>`).join('');
+      <span class="saved-chevron" aria-hidden="true">›</span>
+    </div>`;
+  }).join('');
   box.querySelectorAll('.saved-item').forEach(el => {
     const mb = store.mailboxes.find(m => m.id === el.dataset.id);
     if(!mb) return;
-    const act = ev => {
-      const a = ev.target.dataset && ev.target.dataset.act;
-      if(a) ev.stopPropagation(); // row actions never trigger row open
-      if(a === 'copy'){ copyText(mb.address, 'Address copied ✓'); return; }
-      if(a === 'rename'){
-        const label = prompt('Name for this mailbox (e.g. Facebook, Game, Shop):', mb.label || '');
-        if(label !== null){ mb.label = label.trim().slice(0, 60); saveStore(); renderSaved(true); renderActive(); }
-        return;
-      }
-      if(a === 'delete'){
-        if(confirm('Delete Mail ' + (store.mailboxes.indexOf(mb) + 1) + ' (' + mb.address + ')?\nIt will be removed from this browser and the list will renumber.')){
-          const idx = store.mailboxes.indexOf(mb);
-          const wasActive = store.activeId === mb.id;
-          store.mailboxes = store.mailboxes.filter(m => m.id !== mb.id);
-          sortMailboxes(store.mailboxes); // clean renumbering 1,2,3…
-          Object.keys(store.readIds).forEach(k => { if(k.startsWith(mb.id + ':')) delete store.readIds[k]; });
-          if(wasActive){
-            const next = store.mailboxes[Math.min(idx, store.mailboxes.length - 1)] || null;
-            store.activeId = next ? next.id : null;
-            clearInboxState();
-          }
-          saveStore(); renderSaved(true); renderActive();
-          if(activeMailbox()) refreshInbox();
-          if(!activeMailbox()) setView('create');
-          toast('Mailbox deleted — list renumbered');
-        }
-        return;
-      }
-      switchMailbox(mb.id);
-    };
-    el.addEventListener('click', act);
+    el.addEventListener('click', () => switchMailbox(mb.id));
     el.addEventListener('keydown', ev => {
       if((ev.key === 'Enter' || ev.key === ' ') && ev.target === el){ ev.preventDefault(); switchMailbox(mb.id); }
     });
   });
 }
+function renameActiveMailbox(){
+  const mb = activeMailbox(); if(!mb) return;
+  const label = prompt('Name for this mailbox (e.g. Facebook, Game, Shop):', mb.label || '');
+  if(label !== null){ mb.label = label.trim().slice(0, 60); saveStore(); renderSaved(true); renderActive(); }
+}
+function deleteActiveMailbox(){
+  const mb = activeMailbox(); if(!mb) return;
+  const num = mb.order || (store.mailboxes.indexOf(mb) + 1);
+  if(!confirm('Delete Mail ' + num + ' (' + mb.address + ')?\nIt will be removed from this browser and the list will renumber.')) return;
+  store.mailboxes = store.mailboxes.filter(m => m.id !== mb.id);
+  sortMailboxes(store.mailboxes); // clean renumbering by creation order, newest still on top
+  Object.keys(store.readIds).forEach(k => { if(k.startsWith(mb.id + ':')) delete store.readIds[k]; });
+  const next = store.mailboxes[store.mailboxes.length - 1] || null; // newest remaining
+  store.activeId = next ? next.id : null;
+  clearInboxState();
+  saveStore(); renderSaved(true); renderActive();
+  setView('mails'); // wapas sirf Mails list par
+  toast('Mailbox deleted — list renumbered');
+}
 function showMailboxView(){
-  setView('inbox'); // mobile: Inbox tab; desktop: data-view only
-  if(window.innerWidth > 940){
-    const el = $('inboxCard');
-    if(el && el.scrollIntoView) el.scrollIntoView({behavior:'smooth', block:'start'});
-  }
+  setView('mailbox'); // Mailbox screen: address, copy, QR, OTP, inbox — sab yahan
 }
 function switchMailbox(id){
   if(store.activeId === id){
@@ -858,9 +842,10 @@ function renderActive(){
   const mb = activeMailbox();
   $('activeAddress').textContent = mb ? mb.address : 'No mailbox yet — create one';
   $('activeMeta').textContent = mb
-    ? 'Mail ' + (store.mailboxes.indexOf(mb) + 1) + ' · ' + (mb.label ? mb.label + ' · ' : '') + Providers[mb.provider].name + (currentUser() ? ' · ' + currentUser().name + ' ke account mein save' : ' · guest mode mein save — login karo taake account mein save rahe')
-    : 'Pick a host on the left, then tap Create mailbox.';
-  $('copyBtn').disabled = $('qrBtn').disabled = $('refreshBtn').disabled = !mb;
+    ? 'Mail ' + (mb.order || (store.mailboxes.indexOf(mb) + 1)) + ' · ' + (mb.label ? mb.label + ' · ' : '') + Providers[mb.provider].name + (currentUser() ? ' · ' + currentUser().name + ' ke account mein save' : ' · guest mode mein save — login karo taake account mein save rahe')
+    : 'Create screen se pehle mailbox banao, phir wo yahan khulega.';
+  $('copyBtn').disabled = $('qrBtn').disabled = $('refreshBtn').disabled =
+    $('renameBtn').disabled = $('deleteMailboxBtn').disabled = !mb;
   $('startCreateBtn').hidden = !!mb;
   if(!mb){
     $('pollInfo').textContent = '';
@@ -1059,7 +1044,7 @@ async function createMailbox(){
     const mb = Object.assign({id: newId(), provider: providerId, label:'', unread:0,
       createdAt: new Date().toISOString()}, created);
     delete mb.existingCount;
-    mb.order = store.mailboxes.length + 1; // new mail = next number, list ke end par
+    mb.order = store.mailboxes.length + 1; // new mail = next number, Mails list mein sab se upar
     store.mailboxes.push(mb);
     sortMailboxes(store.mailboxes);
     store.activeId = mb.id;
@@ -1072,11 +1057,11 @@ async function createMailbox(){
         ' old email(s) — someone may know this address. A random username is safer.';
     }else{
       msg.className = 'msg ok';
-      msg.textContent = '✓ Mail ' + (store.mailboxes.indexOf(mb) + 1) + ' created and saved: ' + mb.address;
+      msg.textContent = '✓ Mail ' + mb.order + ' created and saved: ' + mb.address;
     }
     $('usernameInput').value = '';
     $('usernameHint').hidden = true;
-    setView('inbox');
+    setView('mailbox');
     refreshInbox();
     copyText(mb.address, 'New address copied ✓');
   }catch(e){
@@ -1142,16 +1127,20 @@ async function importBackup(file){
     sortMailboxes(store.mailboxes);
     if(!store.activeId && store.mailboxes.length) store.activeId = store.mailboxes[0].id;
     saveStore(); renderSaved(true); renderActive(); refreshInbox();
+    if(added) setView('mails');
     toast(added ? `Imported ${added} mailbox(es) ✓` : 'No new mailbox in that backup');
   }catch(e){ toast('Import failed: file is not a valid backup'); }
 }
 
 /* ---------- Mobile views ---------- */
 function setView(view){
+  if(view === 'inbox') view = 'mailbox';   // purane naam
+  if(view === 'saved') view = 'mails';
+  if(!['create','mails','mailbox'].includes(view)) view = 'create';
   document.body.dataset.view = view;
   document.querySelectorAll('.mobile-nav button').forEach(b =>
     b.classList.toggle('active', b.dataset.view === view));
-  if(window.innerWidth <= 940) window.scrollTo({top:0, behavior:'smooth'});
+  window.scrollTo({top:0, behavior:'smooth'});
 }
 document.querySelectorAll('.mobile-nav button').forEach(b =>
   b.addEventListener('click', () => setView(b.dataset.view)));
@@ -1179,7 +1168,11 @@ $('usernameInput').addEventListener('input', e => {
     hint.textContent = 'Will be created as: ' + (cleaned || '(random)');
   }else hint.hidden = true;
 });
-$('startCreateBtn').onclick = () => { setView('create'); $('createCard').scrollIntoView({behavior:'smooth', block:'start'}); };
+$('startCreateBtn').onclick = () => setView('create');
+$('backToMailsBtn').onclick = () => setView('mails');
+$('goCreateBtn').onclick = () => setView('create');
+$('renameBtn').onclick = renameActiveMailbox;
+$('deleteMailboxBtn').onclick = deleteActiveMailbox;
 $('copyBtn').onclick = () => { const mb = activeMailbox(); if(mb) copyText(mb.address, 'Address copied ✓'); };
 $('refreshBtn').onclick = () => refreshInbox();
 $('qrBtn').onclick = () => {
@@ -1313,7 +1306,7 @@ window.MuhibTempMail = {signupAccount, loginAccount, logoutAccount, changePasswo
 /* ---------- Boot ---------- */
 applyTheme();
 renderAccount();
-setView(activeMailbox() ? 'inbox' : 'create');
+setView('create');
 renderSaved(true);
 renderActive();
 if(activeMailbox()) showInboxSkeleton();

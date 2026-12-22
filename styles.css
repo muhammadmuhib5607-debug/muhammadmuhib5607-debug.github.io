@@ -391,3 +391,95 @@ footer{
   .account-btn{padding:7px 11px;font-size:12.5px}
   .brand p{display:none}
 }
+
+/* ---------- Organized screens: Create / Mails (list only) / Mailbox ---------- */
+html,body{overflow-x:clip;max-width:100%}
+img,svg,iframe{max-width:100%}
+.layout{display:block;max-width:980px;padding:18px 20px 40px}
+.panel{gap:16px}
+/* One clean screen at a time — nothing gathered/shrunk together */
+body[data-view="create"] #savedCard,
+body[data-view="create"] #mainPanel,
+body[data-view="mails"] #accountCard,
+body[data-view="mails"] #createCard,
+body[data-view="mails"] #goodCard,
+body[data-view="mails"] #mainPanel,
+body[data-view="mailbox"] #sidePanel{display:none!important}
+/* Create screen: account + create side by side on desktop, stacked on phone */
+body[data-view="create"] #sidePanel{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+body[data-view="create"] #goodCard{grid-column:1/-1}
+body[data-view="mails"] #sidePanel{display:block}
+.mails-card{max-width:780px;margin:0 auto;width:100%}
+#mainPanel{max-width:860px;margin:0 auto;width:100%}
+/* View tabs (desktop: pill under header; phone: fixed bottom bar) */
+.view-nav{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:6px;position:relative;z-index:20;
+  max-width:560px;margin:16px auto 0;padding:6px;border:1px solid var(--border);
+  border-radius:18px;background:var(--card);box-shadow:var(--shadow);
+}
+.view-nav button{
+  border:none;background:transparent;color:var(--muted);font-size:14px;font-weight:800;cursor:pointer;
+  padding:10px 6px;border-radius:13px;display:flex;align-items:center;justify-content:center;gap:7px;
+  min-height:48px;position:relative;transition:.15s;font-family:inherit;
+}
+.view-nav button span{font-size:17px;line-height:1}
+.view-nav button.active{background:var(--grad);color:#fff}
+.view-nav em{
+  background:var(--green);color:#fff;font-style:normal;font-size:11px;font-weight:800;
+  border-radius:999px;padding:1px 8px;min-width:20px;text-align:center;
+}
+.mailbox-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mailbox-bar-title{font-size:18px;font-weight:900}
+.btn.danger-text{color:var(--red)}
+/* Mails list rows: number + address + chevron, newest on top */
+.saved-item.mail-item{grid-template-columns:46px minmax(0,1fr) auto;align-items:center;min-height:74px;padding:14px}
+.saved-item.active::before{display:none}
+.saved-item .addr{padding-right:0;font-size:15px}
+.saved-chevron{font-size:26px;color:var(--muted);line-height:1;padding:0 2px}
+.open-tag{background:var(--grad);color:#fff;border-radius:999px;padding:1px 9px;font-weight:800;font-size:11px}
+@media(max-width:940px){
+  .layout{padding:14px 14px 108px}
+  body[data-view="create"] #sidePanel{grid-template-columns:1fr}
+  .view-nav{
+    position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));
+    margin:0;max-width:none;z-index:50;padding:7px;border-radius:20px;
+    background:color-mix(in srgb,var(--card-solid) 92%,transparent);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  }
+  .view-nav button{flex-direction:column;gap:2px;font-size:12.5px;padding:9px 4px;min-height:54px;border-radius:14px}
+  .view-nav button span{font-size:19px}
+  .view-nav em{position:absolute;top:5px;right:calc(50% - 28px)}
+  .address-actions .btn{flex:1 1 42%}
+  .mailbox-bar .btn{flex:0 1 auto;padding:10px 13px}
+  .card{padding:17px}
+}
+@media(max-width:420px){
+  .topbar{padding:10px 12px;gap:8px;flex-wrap:nowrap}
+  .logo{width:42px;height:42px;border-radius:13px}
+  .brand{gap:9px}
+  .brand h1{font-size:17px}
+  .top-actions{gap:7px}
+  .account-btn{font-size:12px;padding:7px 10px;min-height:40px}
+  .icon-btn{width:40px;height:40px;min-width:40px}
+  .saved-item.mail-item{grid-template-columns:40px minmax(0,1fr) auto;padding:12px}
+  .mail-number{width:40px;height:40px}
+  .address{font-size:19px}
+  .mailbox-bar-title{display:none}
+}
+
+/* ---------- Professional polish: clear buttons, big tap targets, consistent ---------- */
+.btn{min-height:46px}
+.btn.small{min-height:44px;padding:10px 15px}
+.icon-btn{width:44px;height:44px;min-width:44px}
+.seg{min-height:44px}
+.search-clear{width:38px;height:38px}
+.account-btn{min-height:44px}
+.view-nav button{min-height:50px}
+.mail-number{font-size:20px;letter-spacing:.02em}
+.saved-item .meta{font-size:12.5px;gap:7px}
+.card h2{font-size:18px}
+.empty{padding:44px 20px}
+.toast{font-size:14.5px;padding:14px 22px}
+#randomBtn{white-space:nowrap}
+.address-actions .btn{font-size:14.5px}
+@media(max-width:940px){.view-nav button{min-height:56px}}
