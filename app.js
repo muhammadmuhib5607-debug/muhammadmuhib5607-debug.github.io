@@ -33,8 +33,158 @@ function sanitizeMailbox(raw){
     unread: Number.isFinite(raw.unread) ? Math.max(0, raw.unread) : 0,
     order: Number.isFinite(raw.order) && raw.order > 0 ? raw.order : null,
     createdAt: raw.createdAt || null,
+    lastCheckedAt: raw.lastCheckedAt || null,
     secret: (raw.secret && typeof raw.secret === 'object') ? raw.secret : {}
   };
+}
+/* ---------- Saved mail / OTP archive + host retention ----------
+   Every received email is copied into this account's local archive, so the
+   OTP/mail stays here even after the host deletes or expires it. The archive
+   lives in this browser/account (localStorage) until the user deletes it or
+   clears browser data; it is included in backup export/import. */
+const ARCHIVE_MAX = 500;          // saved messages kept per account/guest
+const ARCHIVE_BODY_MAX = 8000;    // characters of body text per saved message
+const HOUR = 3600000, DAY = 24 * HOUR;
+/* Estimated host retention (from provider notes). null = host says permanent,
+   undefined = host does not state a time. Activity-based hosts may extend
+   while this site keeps checking them (keep-alive below). */
+const PROVIDER_RETENTION = {
+  tmf: 7*DAY, guerrilla: 1*HOUR,
+  grabmail: 30*DAY, mixozia: 30*DAY, linqmail: 30*DAY,
+  maildrop: 1*DAY, quicktemp: 1*DAY,
+  drumika: 1*DAY, quelano: 1*DAY, trunika: 1*DAY,
+  emailsuite: null, dropmails: null, swiftoceans: null,
+  dazoutop: 7*DAY, dazouxyz: 7*DAY,
+  mailtempo: 60*DAY, tempmo: 1*DAY, mailnoxa: 10*60000, inbini: 7*DAY,
+  cloudpostmail: 7*DAY, intopwa: 7*DAY, trazeco: 7*DAY, inbierto: 7*DAY, velafi: 7*DAY
+  // mailtm / mailgw / inboxkitten: host does not state a retention time
+};
+const ACTIVITY_HOSTS = new Set(['guerrilla','maildrop']); // checking may extend life
+function retentionLabel(ms){
+  if(ms === null) return 'permanent (host says so)';
+  if(!ms) return 'host time not stated';
+  if(ms < HOUR) return 'about ' + Math.round(ms/60000) + ' minutes';
+  if(ms < DAY) return 'about ' + Math.round(ms/HOUR) + ' hour' + (ms > HOUR ? 's' : '');
+  return 'about ' + Math.round(ms/DAY) + ' day' + (ms > DAY ? 's' : '');
+}
+function isLongLife(providerId){
+  const r = PROVIDER_RETENTION[providerId];
+  return r === null || (typeof r === 'number' && r >= 7*DAY);
+}
+function expiryInfo(mb, now){
+  now = now || Date.now();
+  const r = PROVIDER_RETENTION[mb.provider];
+  if(r === null) return {state:'permanent', label:'♾ Permanent — host says this mail does not expire', short:'♾ Permanent'};
+  if(!r) return {state:'unknown', label:'⏳ Host does not state an expiry time — copy OTPs quickly', short:'⏳ Expiry unknown'};
+  let base = mailboxTime(mb);
+  if(ACTIVITY_HOSTS.has(mb.provider)){
+    const checked = Date.parse(mb.lastCheckedAt || '');
+    if(Number.isFinite(checked) && (base === null || checked > base)) base = checked;
+  }
+  if(base === null) return {state:'unknown', label:'⏳ Active for ' + retentionLabel(r) + ' (estimate)', short:'⏳ ~' + retentionLabel(r).replace('about ','')};
+  const until = base + r, left = until - now;
+  const fmtLeft = ms => ms < HOUR ? Math.max(1, Math.round(ms/60000)) + ' min'
+    : ms < DAY ? Math.round(ms/HOUR) + 'h' : Math.round(ms/DAY) + 'd';
+  if(left <= 0) return {state:'expired', until,
+    label:'⚠ May have expired — host keeps mail ' + retentionLabel(r) + '. Saved OTPs stay below/in Saved OTPs.',
+    short:'⚠ May have expired'};
+  const state = left < r * 0.25 ? 'soon' : 'ok';
+  return {state, until,
+    label:(state === 'soon' ? '🟠' : '🟢') + ' Active for about ' + fmtLeft(left) + ' more (estimate — host keeps mail ' + retentionLabel(r) + ')',
+    short:(state === 'soon' ? '🟠' : '🟢') + ' Expires in ~' + fmtLeft(left)};
+}
+function archiveKey(mb, m){
+  const idPart = m && m.id ? String(m.id)
+    : [m && m.from, m && m.subject, m && m.date, String((m && m.text) || '').slice(0,80)].join('|');
+  return mb.provider + '|' + mb.address + '|' + idPart;
+}
+function sanitizeArchiveItem(raw){
+  if(!raw || typeof raw !== 'object') return null;
+  const address = String(raw.address || '').trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)) return null;
+  if(!Providers[raw.provider]) return null;
+  const text = String(raw.text || '').slice(0, ARCHIVE_BODY_MAX);
+  const subject = String(raw.subject || '(no subject)').slice(0, 300);
+  const otp = String(raw.otp || extractCodes(subject + '\n' + text)[0] || '').slice(0, 16);
+  const links = (Array.isArray(raw.links) ? raw.links : extractLinks(text))
+    .filter(u => typeof u === 'string' && /^https?:\/\//i.test(u)).slice(0, 3);
+  const item = {
+    key: '', provider: raw.provider, address,
+    msgId: String(raw.msgId || ''),
+    from: String(raw.from || 'Unknown sender').slice(0, 300),
+    subject, date: raw.date || null, text, otp, links,
+    savedAt: raw.savedAt || new Date().toISOString()
+  };
+  item.key = String(raw.key || archiveKey({provider:item.provider, address}, {id:item.msgId, from:item.from, subject, date:item.date, text}));
+  return item;
+}
+/* Copy received messages into the archive. Returns how many were newly saved.
+   Never runs in shared-link mode (visitor storage stays untouched). */
+function archiveMessages(mb, list){
+  if(shareMode || !mb || !Array.isArray(list) || !store) return 0;
+  if(!Array.isArray(store.archive)) store.archive = [];
+  let added = 0, changed = false;
+  for(const m of list){
+    if(!m || m.archivedOnly) continue;
+    const key = archiveKey(mb, m);
+    const existing = store.archive.find(a => a.key === key);
+    const text = String(m.text || '').slice(0, ARCHIVE_BODY_MAX);
+    if(existing){
+      if(text.length > (existing.text || '').length){ // fuller body arrived later
+        existing.text = text;
+        existing.otp = existing.otp || extractCodes(existing.subject + '\n' + text)[0] || '';
+        existing.links = existing.links && existing.links.length ? existing.links : extractLinks(text);
+        changed = true;
+      }
+      continue;
+    }
+    store.archive.unshift({
+      key, provider: mb.provider, address: mb.address, msgId: String(m.id || ''),
+      from: String(m.from || 'Unknown sender').slice(0,300),
+      subject: String(m.subject || '(no subject)').slice(0,300),
+      date: m.date || null, text,
+      otp: extractCodes((m.subject || '') + '\n' + text)[0] || '',
+      links: extractLinks(text + ' ' + stripHtml(m.html || '')),
+      savedAt: new Date().toISOString()
+    });
+    added++; changed = true;
+  }
+  if(store.archive.length > ARCHIVE_MAX){
+    // Prune oldest non-OTP mail first, then oldest overall.
+    store.archive.sort((a,b) => (Date.parse(b.date||b.savedAt||'')||0) - (Date.parse(a.date||a.savedAt||'')||0));
+    while(store.archive.length > ARCHIVE_MAX){
+      let idx = -1;
+      for(let i = store.archive.length - 1; i >= 0; i--) if(!store.archive[i].otp){ idx = i; break; }
+      store.archive.splice(idx >= 0 ? idx : store.archive.length - 1, 1);
+    }
+    changed = true;
+  }
+  if(changed) saveStore();
+  return added;
+}
+function archivedFor(mb){
+  if(!mb || !store || !Array.isArray(store.archive)) return [];
+  return store.archive.filter(a => a.provider === mb.provider && a.address === mb.address);
+}
+/* Live inbox + saved copies the host no longer returns (expired/deleted there,
+   still saved here, marked Saved). */
+function mergeArchived(mb, liveList){
+  const live = Array.isArray(liveList) ? liveList.slice() : [];
+  if(shareMode) return live;
+  const liveKeys = new Set(live.map(m => archiveKey(mb, m)));
+  for(const a of archivedFor(mb)){
+    if(liveKeys.has(a.key)) continue;
+    live.push({id: a.msgId || a.key, from: a.from, subject: a.subject, date: a.date,
+      text: a.text, html: '', archivedOnly: true, archiveKey: a.key});
+  }
+  live.sort((x,y) => msgTime(y) - msgTime(x));
+  return live;
+}
+function isArchived(mb, m){
+  if(!mb || !m || shareMode) return false;
+  if(m.archivedOnly) return true;
+  const key = archiveKey(mb, m);
+  return (store.archive || []).some(a => a.key === key);
 }
 function loadStore(){
   let raw = {};
@@ -50,7 +200,14 @@ function normalizeStore(raw){
   const ids = new Set();
   mailboxes.forEach(mb => { if(ids.has(mb.id)) mb.id = newId(); ids.add(mb.id); });
   sortMailboxes(mailboxes); // migration: oldest first, stable numbering 1,2,3…
+  const archiveSeen = new Set();
+  const archive = (Array.isArray(raw.archive) ? raw.archive : [])
+    .map(sanitizeArchiveItem).filter(Boolean)
+    .filter(a => { if(archiveSeen.has(a.key)) return false; archiveSeen.add(a.key); return true; })
+    .sort((a,b) => (Date.parse(b.date||b.savedAt||'')||0) - (Date.parse(a.date||a.savedAt||'')||0))
+    .slice(0, ARCHIVE_MAX);
   return {
+    archive,
     mailboxes,
     activeId: mailboxes.some(m => m.id === raw.activeId) ? raw.activeId : (mailboxes[0] ? mailboxes[0].id : null),
     theme: raw.theme === 'light' || raw.theme === 'dark' ? raw.theme
@@ -97,7 +254,7 @@ function saveStore(){
       localStorage.setItem(STORE_KEY, JSON.stringify(store)); // guest profile
     }
   }catch(e){
-    if(!saveWarned){ saveWarned = true; toast('⚠ Browser storage is full — export a backup, then delete old mailboxes.'); }
+    if(!saveWarned){ saveWarned = true; toast('⚠ Browser storage is full — export a backup, then delete old saved OTPs/mailboxes.', 6000); }
   }
 }
 
@@ -946,7 +1103,7 @@ function guestMailCount(){
 }
 function migrateGuestMails(user){
   const guest = loadStore();
-  if(!guest.mailboxes.length) return 0;
+  if(!guest.mailboxes.length && !(guest.archive || []).length) return 0;
   const data = normalizeStore(user.data);
   let moved = 0;
   for(const mb of guest.mailboxes){
@@ -963,9 +1120,11 @@ function migrateGuestMails(user){
   }
   sortMailboxes(data.mailboxes);
   if(!data.activeId && data.mailboxes.length) data.activeId = data.mailboxes[0].id;
+  const archKeys = new Set((data.archive || []).map(a => a.key));
+  (guest.archive || []).forEach(a => { if(!archKeys.has(a.key)) data.archive.push(a); });
   user.data = data;
   // Clear the guest profile so mails do not live in two places (keep guest theme)
-  try{ localStorage.setItem(STORE_KEY, JSON.stringify({mailboxes:[], activeId:null, theme:guest.theme, readIds:{}})); }catch(e){}
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify({mailboxes:[], archive:[], activeId:null, theme:guest.theme, readIds:{}})); }catch(e){}
   return moved;
 }
 function setSession(userId, remember){
@@ -986,6 +1145,7 @@ function activateProfile(){
   applyTheme();
   renderAccount();
   renderSaved(true);
+  renderSavedOtps();
   renderActive();
   setView(document.body.dataset.view || 'create');
   if(activeMailbox()) showInboxSkeleton();
@@ -1004,7 +1164,7 @@ async function signupAccount(name, loginRaw, password, password2, remember, migr
   const user = {id:newId(), name, login, salt,
     hash: await hashPassword(password, salt),
     createdAt: new Date().toISOString(),
-    data:{mailboxes:[], activeId:null, theme: store ? store.theme : 'dark', readIds:{}}};
+    data:{mailboxes:[], archive:[], activeId:null, theme: store ? store.theme : 'dark', readIds:{}}};
   accountsDb.users.push(user);
   const moved = migrate ? migrateGuestMails(user) : 0;
   setSession(user.id, remember);
@@ -1208,7 +1368,8 @@ function renderHostCards(){
       <button type="button" class="host-card-main" data-host-view="${id}"
         aria-label="View mails on ${esc(Providers[id].name)}" title="View mails created on this host">
         <span class="host-name">${esc(Providers[id].name)}</span>
-        <span class="host-status-line on">● Online · LIVE</span>
+        <span class="host-status-line on">● Online · LIVE${isLongLife(id) ? ' · ♾ Long-life host' : ''}</span>
+        <span class="host-retention">Mail kept ${retentionLabel(PROVIDER_RETENTION[id])}</span>
         <span class="host-accounts">${accounts} Account${accounts === 1 ? '' : 's'}${st.domains.length > 1 ? ' · ' + st.domains.length + ' domains' : ''}</span>
         <span class="host-view-hint">View mails ›</span>
       </button>
@@ -1268,6 +1429,8 @@ function renderDomains(){
   $('providerInfo').innerHTML =
     `<span class="dot ${st.online ? 'on' : 'off'}"></span><b>${esc(Providers[id].name)}</b> — ` +
     (st.online ? 'online now' : 'offline right now') +
+    (isLongLife(id) ? ' · <b>♾ Long-life host</b>' : '') +
+    `<br>Mail kept: <b>${retentionLabel(PROVIDER_RETENTION[id])}</b> (estimate). Received OTPs are also saved in your account here.` +
     `<br>${esc(Providers[id].note)}`;
 }
 let createQueue = [];      // pending create jobs — every Create tap adds one
@@ -1327,7 +1490,7 @@ function renderSaved(force){
   const filterId = (mailsFilter && Providers[mailsFilter]) ? mailsFilter : null;
   const visible = filterId ? store.mailboxes.filter(m => m.provider === filterId) : store.mailboxes;
   const sig = store.activeId + '|' + (filterId || 'all') + '|' + store.mailboxes.map(m =>
-    [m.id, m.order, m.address, m.label, m.unread, m.provider, m.domain, m.createdAt].join(':')).join('|');
+    [m.id, m.order, m.address, m.label, m.unread, m.provider, m.domain, m.createdAt, m.lastCheckedAt].join(':')).join('|') + '|' + Math.floor(Date.now()/60000);
   $('savedCount').textContent = visible.length;
   const filterBox = $('mailsFilter');
   if(filterBox){
@@ -1383,7 +1546,9 @@ function renderSaved(force){
         <div class="meta"><span>Mail ${num}</span><span>${esc(Providers[mb.provider].name)}</span><span>@${esc(mb.domain)}</span>
         ${fmtCreated(mb) ? `<span>${esc(fmtCreated(mb))}</span>` : ''}
         ${mb.unread ? `<span class="new-badge">${mb.unread} new</span>` : ''}
-        ${mb.id === store.activeId ? '<span class="open-tag">Open</span>' : ''}</div>
+        ${mb.id === store.activeId ? '<span class="open-tag">Open</span>' : ''}
+        <span class="expiry-chip expiry-${expiryInfo(mb).state}" title="${esc(expiryInfo(mb).label)}">${esc(expiryInfo(mb).short)}</span>
+        ${isLongLife(mb.provider) ? '<span class="longlife-tag">♾ Long-life host</span>' : ''}</div>
       </div>
       <button type="button" class="btn ghost small saved-share" data-share-id="${esc(mb.id)}"
         aria-label="Share Mail ${num} with an encrypted link" title="Share this mailbox (encrypted link)">🔗 Share</button>
@@ -1454,6 +1619,13 @@ function renderActive(){
         ? 'Shared mailbox · ' + Providers[mb.provider].name + ' · this link opens only this mailbox'
         : 'Mail ' + (mb.order || (store.mailboxes.indexOf(mb) + 1)) + ' · ' + (mb.label ? mb.label + ' · ' : '') + Providers[mb.provider].name + (currentUser() ? ' · saved in ' + currentUser().name + "'s account" : ' · saved in guest mode — log in to save it in your account'))
     : 'Create a mailbox first, then it will open here.';
+  const expEl = $('activeExpiry');
+  if(expEl){
+    if(mb){ const ex = expiryInfo(mb); expEl.hidden = false;
+      expEl.className = 'expiry-line expiry-' + ex.state; expEl.textContent = ex.label +
+        (shareMode ? '' : ' · Received mail/OTPs are saved in your account here, even after the host deletes them.');
+    } else expEl.hidden = true;
+  }
   $('copyBtn').disabled = $('qrBtn').disabled = $('refreshBtn').disabled =
     $('renameBtn').disabled = $('deleteMailboxBtn').disabled = !mb;
   if($('shareBtn')) $('shareBtn').disabled = !mb || shareMode;
@@ -1498,7 +1670,11 @@ async function refreshInbox(silent){
     const firstLoad = messagesForId !== mb.id;
     const known = new Set(messages.map(m => m.id));
     const arrived = firstLoad ? [] : list.filter(m => !known.has(m.id));
-    messages = list; messagesForId = mb.id;
+    if(!shareMode){
+      mb.lastCheckedAt = new Date().toISOString();
+      archiveMessages(mb, list); // save every received mail/OTP in this account
+    }
+    messages = mergeArchived(mb, list); messagesForId = mb.id;
     mb.unread = list.filter(m => !isRead(mb, m)).length;
     saveStore(); renderSaved(); renderInbox();
     $('pollInfo').textContent = 'Auto-checks every 8s · last ' +
@@ -1511,7 +1687,11 @@ async function refreshInbox(silent){
   }catch(e){
     if(seq !== refreshSeq || !activeMailbox() || activeMailbox().id !== mb.id) return;
     $('pollInfo').textContent = '⚠ Inbox check failed: ' + e.message + ' (auto-retrying)';
-    if(messagesForId !== mb.id){
+    const savedCopies = shareMode ? [] : mergeArchived(mb, []);
+    if(savedCopies.length && messagesForId !== mb.id){
+      messages = savedCopies; messagesForId = mb.id; inboxRenderSig = ''; renderInbox();
+      $('pollInfo').textContent = '⚠ Host check failed — showing your saved mail (kept in your account). Auto-retrying…';
+    }else if(messagesForId !== mb.id){
       $('inboxList').innerHTML =
         '<div class="empty"><span class="empty-icon">⚠️</span>Could not load this inbox.<br>' +
         esc(e.message) + '<br><br><button class="btn primary small" id="retryBtn" type="button">↻ Try again</button></div>';
@@ -1541,7 +1721,7 @@ function renderInbox(){
   $('markReadBtn').hidden = !unread;
   renderOtpBanner();
   const sig = (mb ? mb.id : '') + '|' + q + '|' +
-    shown.map(m => m.id + (mb && isRead(mb, m) ? 'r' : 'u')).join(',');
+    shown.map(m => m.id + (mb && isRead(mb, m) ? 'r' : 'u') + (m.archivedOnly ? 's' : '')).join(',') + '|' + (store.archive||[]).length;
   if(sig === inboxRenderSig) return;   // no DOM churn when nothing changed
   inboxRenderSig = sig;
   if(!shown.length){
@@ -1564,6 +1744,7 @@ function renderInbox(){
         <span class="subj">${esc(m.subject)}</span>
         <span class="prev">${esc(snippet)}</span>
         ${codes.length ? `<span class="code-row"><span class="code-chip">🔑 OTP ${esc(codes[0])}</span>${isOtp ? '<span class="otp-tag">Latest OTP</span>' : ''}</span>` : ''}
+        ${mb && isArchived(mb, m) ? '<span class="saved-tag">💾 Saved in your account</span>' : ''}
       </span>
     </button>`;
   }).join('');
@@ -1767,31 +1948,128 @@ async function doCreateMailbox(job){
   }
 }
 
-/* ---------- Saved counts (light + gentle) ---------- */
+/* ---------- Keep-alive + background archive (gentle, staggered) ----------
+   While this site is open, saved mailboxes are checked in the background:
+   activity-based hosts may extend the mailbox life, and new mail/OTPs are
+   fetched and saved into the account even for mailboxes that are not open.
+   Pauses when the tab is hidden; staggered with backoff so APIs are not
+   hammered. Keep-alive only works while the site is open — host expiry is
+   still controlled by the host. */
 let checkingSaved = false;
-async function checkSavedCounts(){
-  if(shareMode || checkingSaved) return;
+let keepAliveLastRun = 0;
+const keepAliveBackoff = {}; // mailbox id -> {fails, nextTry}
+function renderKeepAliveStatus(text){
+  const el = $('keepAliveStatus'); if(!el) return;
+  el.textContent = text || (keepAliveLastRun
+    ? '💚 Keeping mails active while this site is open · last checked ' +
+      new Date(keepAliveLastRun).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})
+    : '💚 Keeping mails active while this site is open…');
+}
+async function keepAliveTick(force){
+  if(shareMode || checkingSaved || document.hidden) return 0;
+  const now = Date.now();
+  const due = store.mailboxes.filter(mb => {
+    if(mb.id === store.activeId) return false; // active mailbox polls every 8s
+    const back = keepAliveBackoff[mb.id];
+    if(back && !force && now < back.nextTry) return false;
+    const last = Date.parse(mb.lastCheckedAt || '');
+    return force || !Number.isFinite(last) || now - last >= 180000; // every ~3 min per mailbox
+  });
+  if(!due.length){ renderKeepAliveStatus(); return 0; }
   checkingSaved = true;
+  renderKeepAliveStatus('💚 Keeping mails active… checking ' + due.length + ' mailbox(es)');
+  let checked = 0, newSaved = 0;
   try{
-    for(const mb of store.mailboxes){
-      if(mb.id === store.activeId) continue;
-      try{
-        const list = await Providers[mb.provider].list(mb, {light:true});
-        mb.unread = list.filter(m => !isRead(mb, m)).length;
-      }catch(e){ /* keep old count */ }
-      await new Promise(r => setTimeout(r, 1500));
-    }
-    saveStore(); renderSaved();
-  } finally { checkingSaved = false; }
+    let idx = 0;
+    const worker = async () => {
+      while(idx < due.length){
+        if(document.hidden) break; // pause when tab hidden
+        const mb = due[idx++];
+        try{
+          const list = await Providers[mb.provider].list(mb); // full list: bodies for the archive
+          mb.lastCheckedAt = new Date().toISOString();
+          mb.unread = list.filter(m => !isRead(mb, m)).length;
+          newSaved += archiveMessages(mb, list);
+          delete keepAliveBackoff[mb.id];
+          checked++;
+        }catch(e){
+          const back = keepAliveBackoff[mb.id] || {fails:0, nextTry:0};
+          back.fails++;
+          back.nextTry = Date.now() + Math.min(1800000, 60000 * Math.pow(2, back.fails - 1));
+          keepAliveBackoff[mb.id] = back;
+        }
+        await new Promise(r => setTimeout(r, 900)); // stagger, respect rate limits
+      }
+    };
+    await Promise.all([worker(), worker()]); // max 2 at a time
+    keepAliveLastRun = Date.now();
+    saveStore(); renderSaved(); renderSavedOtps();
+    if(newSaved) toast('💾 ' + newSaved + ' new mail(s) saved in your account ✓');
+  } finally {
+    checkingSaved = false;
+    renderKeepAliveStatus();
+  }
+  return checked;
+}
+async function checkSavedCounts(){ return keepAliveTick(true); }
+
+/* ---------- Saved OTPs view ---------- */
+function savedOtpItems(){
+  return (store.archive || []).filter(a => a.otp)
+    .slice().sort((a,b) => (Date.parse(b.date||b.savedAt||'')||0) - (Date.parse(a.date||a.savedAt||'')||0));
+}
+function renderSavedOtps(){
+  if(shareMode) return;
+  const listEl = $('savedOtpList'); if(!listEl) return;
+  const items = savedOtpItems();
+  const badge = $('navOtpBadge');
+  if(badge){ badge.hidden = !items.length; badge.textContent = items.length; }
+  const countEl = $('savedOtpCount'); if(countEl) countEl.textContent = items.length;
+  const clearBtn = $('clearSavedOtpsBtn'); if(clearBtn) clearBtn.disabled = !(store.archive || []).length;
+  const q = (($('savedOtpSearch') && $('savedOtpSearch').value) || '').trim().toLowerCase();
+  const shown = items.filter(a => !q ||
+    (a.otp + ' ' + a.from + ' ' + a.subject + ' ' + a.address + ' ' + Providers[a.provider].name).toLowerCase().includes(q));
+  if(!shown.length){
+    listEl.innerHTML = q
+      ? '<div class="empty"><span class="empty-icon">🔍</span>No saved OTP matches your search.</div>'
+      : '<div class="empty"><span class="empty-icon">🔑</span>No saved OTPs yet.<br>When an OTP email arrives in any mailbox, it is saved here automatically — even after the host deletes it.</div>';
+    return;
+  }
+  listEl.innerHTML = shown.map(a => `
+    <div class="saved-otp-item" data-key="${esc(a.key)}">
+      <div class="saved-otp-main">
+        <span class="saved-otp-code">${esc(a.otp)}</span>
+        <span class="saved-otp-meta">${esc(senderName(a.from))} · ${esc(Providers[a.provider].name)}<br>
+        ${esc(a.address)}${a.date ? ' · ' + esc(formatDate(a.date)) : ''}<br>
+        <span class="saved-otp-subject">${esc(a.subject)}</span></span>
+      </div>
+      <div class="saved-otp-actions">
+        <button type="button" class="btn primary small" data-otp-copy="${esc(a.key)}">⧉ Copy OTP</button>
+        <button type="button" class="btn ghost small danger-text" data-otp-delete="${esc(a.key)}" aria-label="Delete this saved OTP">🗑</button>
+      </div>
+    </div>`).join('');
+  listEl.querySelectorAll('[data-otp-copy]').forEach(btn => {
+    btn.onclick = () => {
+      const a = (store.archive || []).find(x => x.key === btn.dataset.otpCopy);
+      if(a) copyText(a.otp, 'OTP copied ✓');
+    };
+  });
+  listEl.querySelectorAll('[data-otp-delete]').forEach(btn => {
+    btn.onclick = () => {
+      store.archive = (store.archive || []).filter(x => x.key !== btn.dataset.otpDelete);
+      saveStore(); renderSavedOtps(); inboxRenderSig = ''; renderInbox();
+      toast('Saved OTP deleted');
+    };
+  });
 }
 
 /* ---------- Backup ---------- */
 function exportBackup(){
-  if(!store.mailboxes.length){ toast('No mails created yet — nothing to export'); return; }
+  if(!store.mailboxes.length && !(store.archive || []).length){ toast('No mails created yet — nothing to export'); return; }
   const blob = new Blob([JSON.stringify(
-    {app:'muhib-temp-mail', version:4, exportedAt:new Date().toISOString(),
+    {app:'muhib-temp-mail', version:5, exportedAt:new Date().toISOString(),
      account: currentUser() ? {name:currentUser().name, login:currentUser().login} : null,
-     mailboxes: store.mailboxes},
+     mailboxes: store.mailboxes, archive: store.archive || []},
     null, 2)], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -1803,7 +2081,7 @@ function exportBackup(){
 async function importBackup(file){
   try{
     const data = JSON.parse(await file.text());
-    const list = Array.isArray(data) ? data : data.mailboxes;
+    const list = Array.isArray(data) ? data : (data.mailboxes || []);
     if(!Array.isArray(list)) throw new Error('bad file');
     let added = 0;
     const incoming = [];
@@ -1820,9 +2098,18 @@ async function importBackup(file){
     incoming.forEach(mb => { mb.order = store.mailboxes.length + 1; store.mailboxes.push(mb); });
     sortMailboxes(store.mailboxes);
     if(!store.activeId && store.mailboxes.length) store.activeId = store.mailboxes[0].id;
-    saveStore(); renderSaved(true); renderActive(); refreshInbox();
+    let addedArchive = 0;
+    const archKeys = new Set((store.archive || []).map(a => a.key));
+    (Array.isArray(data.archive) ? data.archive : []).forEach(raw => {
+      const item = sanitizeArchiveItem(raw);
+      if(item && !archKeys.has(item.key)){ store.archive.push(item); archKeys.add(item.key); addedArchive++; }
+    });
+    store.archive = (store.archive || []).slice(0, ARCHIVE_MAX);
+    saveStore(); renderSaved(true); renderSavedOtps(); renderActive(); refreshInbox();
     if(added) setView('mails');
-    toast(added ? `Imported ${added} mailbox(es) ✓` : 'No new mailbox in that backup');
+    toast((added || addedArchive)
+      ? `Imported ${added} mailbox(es) and ${addedArchive} saved mail(s) ✓`
+      : 'Nothing new in that backup');
   }catch(e){ toast('Import failed: file is not a valid backup'); }
 }
 
@@ -1938,7 +2225,7 @@ function lockSharedChrome(){
   $('themeBtn').hidden = true;
   const footer = document.querySelector('footer'); if(footer) footer.hidden = true;
   $('sidePanel').hidden = true;
-  ['accountCard','createCard','goodCard','savedCard'].forEach(id => { const el = $(id); if(el) el.hidden = true; });
+  ['accountCard','createCard','goodCard','savedCard','savedOtpCard'].forEach(id => { const el = $(id); if(el) el.hidden = true; });
 }
 async function enterShareMode(token){
   shareMode = true;
@@ -2011,14 +2298,16 @@ function setView(view){
   }
   if(view === 'inbox') view = 'mailbox';   // old name
   if(view === 'saved') view = 'mails';
-  if(!['create','mails','mailbox'].includes(view)) view = 'create';
+  if(view === 'savedotps' || view === 'saved-otps') view = 'otps';
+  if(!['create','mails','mailbox','otps'].includes(view)) view = 'create';
   document.body.dataset.view = view;
   const show = {
     create:  ['sidePanel','accountCard','createCard','goodCard'],
     mails:   ['sidePanel','savedCard'],
+    otps:    ['sidePanel','savedOtpCard'],
     mailbox: ['mainPanel']
   }[view];
-  ['sidePanel','accountCard','createCard','goodCard','savedCard','mainPanel'].forEach(id => {
+  ['sidePanel','accountCard','createCard','goodCard','savedCard','savedOtpCard','mainPanel'].forEach(id => {
     const el = $(id); if(el) el.hidden = !show.includes(id);
   });
   document.querySelectorAll('.view-nav button').forEach(b => {
@@ -2026,6 +2315,7 @@ function setView(view){
     b.classList.toggle('active', on);
     if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
   });
+  if(view === 'otps') renderSavedOtps();
   window.scrollTo({top:0, behavior:'smooth'});
 }
 document.querySelectorAll('.view-nav button').forEach(b =>
@@ -2111,8 +2401,15 @@ $('readerDeleteBtn').onclick = async () => {
   const btn = $('readerDeleteBtn');
   btn.disabled = true; btn.textContent = 'Deleting…';
   try{
-    await Providers[mb.provider].remove(mb, currentReader.id);
+    if(currentReader.archivedOnly){
+      store.archive = (store.archive || []).filter(a => a.key !== currentReader.archiveKey);
+    }else{
+      await Providers[mb.provider].remove(mb, currentReader.id);
+      const k = archiveKey(mb, currentReader);
+      store.archive = (store.archive || []).filter(a => a.key !== k);
+    }
     messages = messages.filter(m => m.id !== currentReader.id);
+    renderSavedOtps();
     mb.unread = messages.filter(m => !isRead(mb, m)).length;
     saveStore(); renderSaved();
     closeReader();
@@ -2125,6 +2422,16 @@ $('readerDeleteBtn').onclick = async () => {
   }
 };
 
+
+/* ---------- Saved OTPs wiring ---------- */
+if($('savedOtpSearch')) $('savedOtpSearch').addEventListener('input', renderSavedOtps);
+if($('clearSavedOtpsBtn')) $('clearSavedOtpsBtn').onclick = () => {
+  if(!(store.archive || []).length) return;
+  if(!confirm('Delete ALL saved mail and OTPs from this account in this browser?\nHosts may have already deleted their copies, so this cannot be undone.')) return;
+  store.archive = [];
+  saveStore(); renderSavedOtps(); inboxRenderSig = ''; renderInbox();
+  toast('All saved mail/OTPs deleted');
+};
 
 /* ---------- Compose wiring ---------- */
 if($('composeBtn')) $('composeBtn').onclick = () => {
@@ -2240,6 +2547,7 @@ window.MuhibTempMail = {signupAccount, loginAccount, logoutAccount, changePasswo
   get createQueueLength(){ return createQueue.length; }, get creatingMails(){ return creatingMails; },
   get shareMode(){ return shareMode; }, get sharedMailbox(){ return sharedMailbox; },
   deleteAccount, currentUser, openAuth, openAccountModal,
+  archiveMessages, mergeArchived, expiryInfo, keepAliveTick, renderSavedOtps, savedOtpItems, PROVIDER_RETENTION,
   get store(){ return store; }, saveStore, renderSaved, renderActive, Providers,
   get mailsFilter(){ return mailsFilter; }, set mailsFilter(v){ mailsFilter = v; }};
 
@@ -2253,15 +2561,18 @@ if(shareMatch){
   renderAccount();
   setView('create');
   renderSaved(true);
+  renderSavedOtps();
   renderActive();
+  renderKeepAliveStatus();
   if(activeMailbox()) showInboxSkeleton();
-  checkProviders().then(() => refreshInbox());
+  checkProviders().then(() => { refreshInbox(); keepAliveTick(true); });
 }
 setInterval(() => { if(!document.hidden && activeMailbox()) refreshInbox(true); }, 8000);
-setInterval(() => { if(!document.hidden) checkSavedCounts(); }, 120000);
+setInterval(() => { if(!document.hidden) keepAliveTick(); }, 60000); // keep-alive + background archive
 setInterval(() => { if(!document.hidden) checkProviders(true); }, 300000); // hosts may come back
+setInterval(() => { if(!document.hidden && !shareMode){ renderSaved(); renderActive(); } }, 60000); // expiry countdowns
 document.addEventListener('visibilitychange', () => {
-  if(!document.hidden && activeMailbox()) refreshInbox(true);
+  if(!document.hidden){ if(activeMailbox()) refreshInbox(true); keepAliveTick(); }
 });
 window.addEventListener('online', () => { checkProviders(true); refreshInbox(true); });
 
