@@ -7,7 +7,7 @@
 <meta name="description" content="Create a free temporary email address, receive OTP codes instantly, and save your mailboxes in your account in this browser for future use.">
 <meta name="theme-color" content="#0b1020">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Cpath d='M12 20h40v24H12z' fill='white' opacity='.95'/%3E%3Cpath d='M12 20l20 14 20-14' stroke='%236366f1' stroke-width='4' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261222-hosts20en">
+<link rel="stylesheet" href="styles.css?v=20261222-share1">
 </head>
 <body data-view="create">
 <div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -101,6 +101,7 @@
         <li>Messages are kept by the host only for a limited time, so copy important OTPs quickly.</li>
         <li>Anyone who knows a public-inbox address (for example Temp-Mail-Free, GrabMail network, maildrop.cc) can read it — use a random username and keep it private. Hosts with a private token/key are safer.</li>
         <li>Do not use temp mail for banking or very important accounts.</li>
+        <li><b>Share mailbox</b> makes an encrypted link that opens only that one mailbox — not your account, Mails list or dashboard. Anyone with the link can read that mailbox, so share carefully.</li>
         <li>Many tested hosts are included; only hosts that are online right now are shown. Attribution: <a href="https://mail.tm" target="_blank" rel="noopener">mail.tm</a>.</li>
       </ul>
     </section>
@@ -122,6 +123,8 @@
           <button id="copyBtn" class="btn primary" type="button" disabled>⧉ Copy address</button>
           <button id="qrBtn" class="btn ghost" type="button" disabled aria-expanded="false">▦ QR code</button>
           <button id="refreshBtn" class="btn ghost" type="button" disabled>↻ Refresh</button>
+          <button id="composeBtn" class="btn ghost" type="button" disabled>✉ Send email</button>
+          <button id="shareBtn" class="btn ghost" type="button" disabled>🔗 Share mailbox</button>
           <button id="renameBtn" class="btn ghost" type="button" disabled>✏ Rename</button>
           <button id="deleteMailboxBtn" class="btn ghost danger-text" type="button" disabled>🗑 Delete</button>
           <span id="pollInfo" class="poll-info" role="status"></span>
@@ -132,6 +135,33 @@
         <div id="qrImg" role="img" aria-label="QR code for email address"></div>
         <span class="hint">Scan to copy address</span>
       </div>
+    </div>
+
+    <div class="card compose-card" id="composeCard" hidden>
+      <div class="card-head">
+        <h2>✉ Send email</h2>
+        <button id="composeCloseBtn" class="icon-btn" type="button" aria-label="Close compose">✕</button>
+      </div>
+      <p class="hint" id="composeNote"></p>
+      <label class="field">From
+        <input id="composeFrom" type="text" readonly>
+      </label>
+      <label class="field">To (recipient email)
+        <input id="composeTo" type="email" placeholder="e.g. friend@example.com" autocomplete="off" autocapitalize="none" spellcheck="false">
+      </label>
+      <label class="field">Subject
+        <input id="composeSubject" type="text" placeholder="Write subject" maxlength="200">
+      </label>
+      <label class="field">Message
+        <textarea id="composeBody" rows="6" placeholder="Write your message…"></textarea>
+      </label>
+      <p id="composeMsg" class="msg" role="status" aria-live="polite"></p>
+      <div class="row wrap">
+        <button id="composeSendBtn" class="btn primary" type="button" disabled>Send</button>
+        <a id="composeExternalBtn" class="btn primary" href="https://www.guerrillamail.com/compose" target="_blank" rel="noopener noreferrer" hidden>Open Guerrilla Mail Compose ↗</a>
+        <button id="composeCopyBtn" class="btn ghost" type="button">⧉ Copy draft</button>
+      </div>
+      <p class="hint">Temp-mail sending is limited by hosts to stop spam. If sending works, the mail may still land in the recipient's spam folder.</p>
     </div>
 
     <div id="otpCard" class="otp-card" hidden>
@@ -161,6 +191,41 @@
   </section>
 </main>
 
+
+<!-- Shared mailbox locked / invalid screen -->
+<section id="shareScreen" class="card share-screen" hidden aria-live="polite">
+  <div class="empty">
+    <span class="empty-icon" id="shareScreenIcon">🔐</span>
+    <h2 id="shareScreenTitle">Opening shared mailbox…</h2>
+    <p id="shareScreenText">Checking the encrypted link. Please wait a moment.</p>
+  </div>
+</section>
+
+<!-- Share mailbox modal -->
+<div id="shareModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+  <div class="modal-box auth-box">
+    <div class="modal-head">
+      <div class="modal-title">
+        <h3 id="shareTitle">🔗 Share this mailbox</h3>
+        <p class="hint" id="shareFor"></p>
+      </div>
+      <button id="shareClose" class="icon-btn" type="button" aria-label="Close">✕</button>
+    </div>
+    <p class="hint">This encrypted link opens <b>only this one mailbox</b> — its inbox and OTPs. It does not open your account, your Mails list, or the Create dashboard.</p>
+    <label class="field">Encrypted share link
+      <input id="shareLink" type="text" readonly autocomplete="off" spellcheck="false">
+    </label>
+    <div class="row wrap">
+      <button id="copyShareBtn" class="btn primary" type="button">⧉ Copy link</button>
+      <button id="shareQrBtn" class="btn ghost" type="button" aria-expanded="false">▦ QR code</button>
+    </div>
+    <div id="shareQrBox" class="qr-box" hidden>
+      <div id="shareQrImg" role="img" aria-label="QR code for share link"></div>
+      <span class="hint">Scan to open this mailbox only</span>
+    </div>
+    <p class="msg warn">⚠ Anyone with this link can read this mailbox. Share carefully — do not post it publicly.</p>
+  </div>
+</div>
 
 <!-- Reader modal -->
 <div id="readerModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="readerSubject">
@@ -279,6 +344,6 @@
   Many tested temp-mail hosts · only online hosts are shown · <a href="https://mail.tm" target="_blank" rel="noopener">mail.tm</a> attribution
 </footer>
 
-<script src="app.js?v=20261222-hosts20en"></script>
+<script src="app.js?v=20261222-share1"></script>
 </body>
 </html>

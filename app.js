@@ -77,6 +77,7 @@ let accountsDb = {users:[], sessionUserId:null};
 let currentUserId = null;
 let saveWarned = false;
 function saveStore(){
+  if(shareMode) return; // shared view never writes to the visitor's saved account/mails
   try{
     const keys = Object.keys(store.readIds);
     if(keys.length > 800) keys.slice(0, keys.length - 800).forEach(k => delete store.readIds[k]);
@@ -99,12 +100,14 @@ let currentReader = null;
 let refreshSeq = 0;           // race guard: only the latest refresh may render
 let refreshing = false;
 let savedRenderSig = '';
+let shareMode = false;        // true when opened via an encrypted #share= link (mailbox only, locked)
+let sharedMailbox = null;     // the single mailbox decrypted from the share link
 let inboxRenderSig = '';
 
 /* ---------- Small helpers ---------- */
-function toast(text){
+function toast(text, ms){
   const t = $('toast'); t.textContent = text; t.hidden = false;
-  clearTimeout(t._h); t._h = setTimeout(() => { t.hidden = true; }, 3000);
+  clearTimeout(t._h); t._h = setTimeout(() => { t.hidden = true; }, ms || 3000);
 }
 async function copyText(text, okMsg){
   let ok = false;
@@ -1040,6 +1043,7 @@ function deleteAccount(){
 }
 let accountRenderSig = '';
 function renderAccount(){
+  if(shareMode) return;
   const user = currentUser();
   const sig = (user ? user.id + '|' + user.name + '|' + user.login : 'guest') + '|' + (store ? store.mailboxes.length : 0);
   if(sig === accountRenderSig && $('accountSummary').innerHTML) return;
@@ -1123,6 +1127,7 @@ if(currentUser()) currentUser().data = JSON.parse(JSON.stringify(store));
 
 /* ---------- Hosts / domains (progressive: UI updates as each host answers) ---------- */
 function renderHostStatus(){
+  if(shareMode) return;
   const ids = Object.keys(Providers);
   const checked = ids.filter(id => providerState[id]);
   const online = ids.filter(id => providerState[id] && providerState[id].online);
@@ -1140,6 +1145,7 @@ function onlineProviderIds(){
   return Object.keys(Providers).filter(id => providerState[id] && providerState[id].online);
 }
 function renderProviderSelect(){
+  if(shareMode) return;
   const sel = $('providerSelect');
   const prev = sel.value;
   const online = onlineProviderIds();
@@ -1159,6 +1165,7 @@ function renderProviderSelect(){
 /* ---------- Host cards: online only. Card body = that host's mails, Create = new mail ---------- */
 let mailsFilter = null; // provider id or null = all mails
 function renderHostCards(){
+  if(shareMode) return;
   const grid = $('hostGrid'); if(!grid) return;
   const q = (($('hostSearch') && $('hostSearch').value) || '').trim().toLowerCase();
   const selected = $('providerSelect').value;
@@ -1245,6 +1252,7 @@ function updateCreateEnabled(){
   btn.querySelector('.btn-label').textContent = anyOnline ? 'Create mailbox' : 'Waiting for a host…';
 }
 async function checkProviders(){
+  if(shareMode) return;
   renderProviderSelect(); renderHostStatus();
   const ids = Object.keys(Providers);
   for(let i = 0; i < ids.length; i += 6){
@@ -1261,7 +1269,7 @@ async function checkProviders(){
 }
 
 /* ---------- Saved mailboxes ---------- */
-function activeMailbox(){ return store.mailboxes.find(m => m.id === store.activeId) || null; }
+function activeMailbox(){ if(shareMode) return sharedMailbox; return store.mailboxes.find(m => m.id === store.activeId) || null; }
 function fmtCreated(mb){
   const t = mailboxTime(mb);
   if(t === null) return '';
@@ -1270,6 +1278,7 @@ function fmtCreated(mb){
   }catch(e){ return ''; }
 }
 function renderSaved(force){
+  if(shareMode) return;
   const filterId = (mailsFilter && Providers[mailsFilter]) ? mailsFilter : null;
   const visible = filterId ? store.mailboxes.filter(m => m.provider === filterId) : store.mailboxes;
   const sig = store.activeId + '|' + (filterId || 'all') + '|' + store.mailboxes.map(m =>
@@ -1331,6 +1340,8 @@ function renderSaved(force){
         ${mb.unread ? `<span class="new-badge">${mb.unread} new</span>` : ''}
         ${mb.id === store.activeId ? '<span class="open-tag">Open</span>' : ''}</div>
       </div>
+      <button type="button" class="btn ghost small saved-share" data-share-id="${esc(mb.id)}"
+        aria-label="Share Mail ${num} with an encrypted link" title="Share this mailbox (encrypted link)">🔗 Share</button>
       <span class="saved-chevron" aria-hidden="true">›</span>
     </div>`;
   }).join('');
@@ -1338,6 +1349,8 @@ function renderSaved(force){
     const mb = store.mailboxes.find(m => m.id === el.dataset.id);
     if(!mb) return;
     el.addEventListener('click', () => switchMailbox(mb.id));
+    const shareBtn = el.querySelector('[data-share-id]');
+    if(shareBtn) shareBtn.addEventListener('click', ev => { ev.stopPropagation(); openShareModal(mb); });
     el.addEventListener('keydown', ev => {
       if((ev.key === 'Enter' || ev.key === ' ') && ev.target === el){ ev.preventDefault(); switchMailbox(mb.id); }
     });
@@ -1380,6 +1393,7 @@ function switchMailbox(id){
   refreshInbox();              // and check mail right away
 }
 function clearInboxState(){
+  if($('composeCard')) $('composeCard').hidden = true;
   refreshSeq++;                // invalidate any in-flight refresh
   messages = []; messagesForId = null; currentReader = null;
   $('otpCard').hidden = true; $('linkCard').hidden = true;
@@ -1391,10 +1405,27 @@ function renderActive(){
   const mb = activeMailbox();
   $('activeAddress').textContent = mb ? mb.address : 'No mailbox yet — create one';
   $('activeMeta').textContent = mb
-    ? 'Mail ' + (mb.order || (store.mailboxes.indexOf(mb) + 1)) + ' · ' + (mb.label ? mb.label + ' · ' : '') + Providers[mb.provider].name + (currentUser() ? ' · saved in ' + currentUser().name + "'s account" : ' · saved in guest mode — log in to save it in your account')
+    ? (shareMode
+        ? 'Shared mailbox · ' + Providers[mb.provider].name + ' · this link opens only this mailbox'
+        : 'Mail ' + (mb.order || (store.mailboxes.indexOf(mb) + 1)) + ' · ' + (mb.label ? mb.label + ' · ' : '') + Providers[mb.provider].name + (currentUser() ? ' · saved in ' + currentUser().name + "'s account" : ' · saved in guest mode — log in to save it in your account'))
     : 'Create a mailbox first, then it will open here.';
   $('copyBtn').disabled = $('qrBtn').disabled = $('refreshBtn').disabled =
     $('renameBtn').disabled = $('deleteMailboxBtn').disabled = !mb;
+  if($('shareBtn')) $('shareBtn').disabled = !mb || shareMode;
+  if($('composeBtn')){
+    $('composeBtn').disabled = !mb;
+    $('composeBtn').hidden = shareMode; // shared link is read-only: no sending
+  }
+  if(shareMode && $('composeCard')) $('composeCard').hidden = true;
+  if(mb && $('composeFrom')) $('composeFrom').value = mb.address;
+  updateComposeNote();
+  // Locked shared view: no rename/delete/share, no way back to dashboard
+  $('renameBtn').hidden = shareMode;
+  $('deleteMailboxBtn').hidden = shareMode;
+  if($('shareBtn')) $('shareBtn').hidden = shareMode;
+  $('backToMailsBtn').hidden = shareMode;
+  $('goCreateBtn').hidden = shareMode;
+  document.querySelector('.mailbox-bar-title').textContent = shareMode ? '🔐 Shared mailbox' : '📥 Mailbox';
   $('startCreateBtn').hidden = !!mb;
   if(!mb){
     $('pollInfo').textContent = '';
@@ -1417,7 +1448,7 @@ async function refreshInbox(silent){
   if(!silent) $('pollInfo').textContent = 'Checking…';
   try{
     const list = await Providers[mb.provider].list(mb);
-    if(seq !== refreshSeq || store.activeId !== mb.id) return; // switched meanwhile: drop stale result
+    if(seq !== refreshSeq || !activeMailbox() || activeMailbox().id !== mb.id) return; // switched meanwhile: drop stale result
     list.sort((a, b) => msgTime(b) - msgTime(a));
     const firstLoad = messagesForId !== mb.id;
     const known = new Set(messages.map(m => m.id));
@@ -1433,7 +1464,7 @@ async function refreshInbox(silent){
       if(navigator.vibrate) navigator.vibrate(120);
     }
   }catch(e){
-    if(seq !== refreshSeq || store.activeId !== mb.id) return;
+    if(seq !== refreshSeq || !activeMailbox() || activeMailbox().id !== mb.id) return;
     $('pollInfo').textContent = '⚠ Inbox check failed: ' + e.message + ' (auto-retrying)';
     if(messagesForId !== mb.id){
       $('inboxList').innerHTML =
@@ -1544,6 +1575,7 @@ function openMessage(id){
       `<a class="btn ghost small" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open verification link ↗</a>`).join('') + '</div>' : '');
   const rc = $('readerCopyOtp');
   if(rc) rc.onclick = () => copyText(codes[0], 'OTP copied ✓');
+  $('readerDeleteBtn').hidden = shareMode; // shared view is read-only
   $('readerText').textContent = m.text || '(empty message)';
   setReaderView(m.html ? 'html' : 'text', m);
   $('readerModal').hidden = false;
@@ -1593,8 +1625,11 @@ async function createMailbox(){
     m.address === username + '@' + domain);
   if(existing){
     msg.className = 'msg ok';
-    msg.textContent = 'This mailbox is already saved — opened it for you ✓';
-    switchMailbox(existing.id);
+    msg.innerHTML = 'This mailbox is already in your Mails list as <b>Mail ' +
+      (existing.order || '') + '</b>: ' + esc(existing.address) +
+      ' <button type="button" class="btn ghost small" id="createViewMailsBtn">View in Mails list</button>';
+    const vb = $('createViewMailsBtn'); if(vb) vb.onclick = () => setView('mails');
+    toast('Already saved in Mails list ✓ ' + existing.address, 4500);
     return;
   }
   const btn = $('createBtn');
@@ -1607,8 +1642,8 @@ async function createMailbox(){
     const dup = store.mailboxes.find(m => m.provider === providerId && m.address === created.address);
     if(dup){
       msg.className = 'msg ok';
-      msg.textContent = 'This mailbox is already saved — opened it for you ✓';
-      switchMailbox(dup.id);
+      msg.textContent = 'This mailbox is already in your Mails list ✓ ' + dup.address;
+      toast('Already saved in Mails list ✓ ' + dup.address, 4500);
       return;
     }
     const mb = Object.assign({id: newId(), provider: providerId, label:'', unread:0,
@@ -1621,19 +1656,28 @@ async function createMailbox(){
     saveStore();
     clearInboxState();
     renderSaved(true); renderActive(); showInboxSkeleton();
-    if(created.existingCount > 0){
-      msg.className = 'msg warn';
-      msg.textContent = '⚠ ' + mb.address + ' already had ' + created.existingCount +
-        ' old email(s) — someone may know this address. A random username is safer.';
-    }else{
-      msg.className = 'msg ok';
-      msg.textContent = '✓ Mail ' + mb.order + ' created and saved: ' + mb.address;
-    }
+    // Stay on the Create screen: Boss keeps creating, each mail adds to the Mails list.
+    // The mailbox opens only when he taps the mail in the list.
+    const warn = created.existingCount > 0
+      ? ' ⚠ It already had ' + created.existingCount + ' old email(s) — someone may know this address. A random username is safer.'
+      : '';
+    msg.className = 'msg ' + (warn ? 'warn' : 'ok');
+    msg.innerHTML = '✓ <b>Mail ' + mb.order + ' created</b> — added to Mails list: <b>' + esc(mb.address) + '</b>' +
+      esc(warn) +
+      ' <span class="row wrap create-done-actions">' +
+      '<button type="button" class="btn ghost small" id="createCopyBtn">⧉ Copy address</button>' +
+      '<button type="button" class="btn ghost small" id="createShareBtn">🔗 Share mailbox</button>' +
+      '<button type="button" class="btn ghost small" id="createViewMailsBtn">View in Mails list</button></span>' +
+      '<br><span class="hint">Create another one right away, or open it from the Mails list.</span>';
+    const cb = $('createCopyBtn'); if(cb) cb.onclick = () => copyText(mb.address, 'Address copied ✓');
+    const sb = $('createShareBtn'); if(sb) sb.onclick = () => openShareModal(mb);
+    const vb = $('createViewMailsBtn'); if(vb) vb.onclick = () => setView('mails');
+    toast('✓ Mail created — added to Mails list: ' + mb.address, 5000);
     $('usernameInput').value = '';
     $('usernameHint').hidden = true;
-    setView('mailbox');
-    refreshInbox();
-    copyText(mb.address, 'New address copied ✓');
+    setView('create');
+    const u = $('usernameInput');
+    if(u && !u.disabled) u.focus();
   }catch(e){
     msg.className = 'msg err';
     msg.textContent = 'Could not create mailbox: ' + e.message + '. Try another username or host.';
@@ -1646,7 +1690,7 @@ async function createMailbox(){
 /* ---------- Saved counts (light + gentle) ---------- */
 let checkingSaved = false;
 async function checkSavedCounts(){
-  if(checkingSaved) return;
+  if(shareMode || checkingSaved) return;
   checkingSaved = true;
   try{
     for(const mb of store.mailboxes){
@@ -1702,10 +1746,185 @@ async function importBackup(file){
   }catch(e){ toast('Import failed: file is not a valid backup'); }
 }
 
+
+
+/* ---------- Compose / send ----------
+   Researched 2026-12-22: NONE of the included hosts supports sending from a
+   browser API. GrabMail/mail.tm/tempmo/mailtempo say receive-only in their
+   own docs; EmailSuite/TempMailKey/dazou/Inbini OpenAPI specs have no send
+   endpoint; Temp-Mail-Free/maildrop/inboxkitten/quicktempemail/mailnoxa have
+   no send endpoint. Guerrilla Mail has a Compose tab on its own website
+   (captcha + often "suspended for today") but its API has no send function
+   and the endpoint sends no CORS headers, so this site cannot send through
+   it. So: honest receive-only note + Guerrilla compose link, no fake Send. */
+function updateComposeNote(){
+  const mb = activeMailbox();
+  const note = $('composeNote'); if(!note) return;
+  const ext = $('composeExternalBtn');
+  const send = $('composeSendBtn');
+  if(!mb){ note.textContent = ''; return; }
+  if(mb.provider === 'guerrilla'){
+    note.innerHTML = 'Guerrilla Mail sending works only on the <b>Guerrilla Mail website</b> ' +
+      '(captcha required, and it is often suspended for the day). This website cannot send ' +
+      'through Guerrilla\'s API — write your draft here, copy it, then send it from their Compose page.';
+    if(ext) ext.hidden = false;
+  }else{
+    note.innerHTML = '<b>This host can only receive mail.</b> ' + esc(Providers[mb.provider].name) +
+      ' does not support sending, so mail cannot be sent from ' + esc(mb.address) + '. ' +
+      'Tip: create a <b>Guerrilla Mail</b> mailbox if you want to try sending from a temp address.';
+    if(ext) ext.hidden = true;
+  }
+  if(send){ send.disabled = true; send.title = 'Sending is not supported by this host'; }
+}
+function validateCompose(){
+  const to = $('composeTo').value.trim();
+  const subject = $('composeSubject').value.trim();
+  const body = $('composeBody').value.trim();
+  const msg = $('composeMsg');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){
+    msg.className = 'msg err'; msg.textContent = 'Please enter a valid recipient email address.';
+    $('composeTo').focus(); return null;
+  }
+  if(!subject && !body){
+    msg.className = 'msg err'; msg.textContent = 'Write a subject or a message first.';
+    $('composeSubject').focus(); return null;
+  }
+  msg.className = 'msg'; msg.textContent = '';
+  return {to, subject, body};
+}
+
+/* ---------- Encrypted share link: ONE mailbox only ----------
+   AES-GCM (WebCrypto). Payload = provider + address + the credentials needed
+   to read that single mailbox. Ciphertext AND its random key live in the URL
+   fragment (#share=…), which browsers never send to a server.
+   Anyone with the full link can read that mailbox — that is the point of
+   sharing. Cutting/editing any part breaks decryption (GCM tag check), so a
+   tampered link opens nothing. The shared view has no Create screen, no
+   Mails list, no account and no navigation to the dashboard. */
+function b64urlEncode(bytes){
+  let bin = '';
+  const arr = new Uint8Array(bytes);
+  for(let i = 0; i < arr.length; i += 0x8000)
+    bin += String.fromCharCode.apply(null, arr.subarray(i, i + 0x8000));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64urlDecode(str){
+  if(!/^[A-Za-z0-9_-]+$/.test(str)) throw new Error('bad encoding');
+  const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function makeShareLink(mb){
+  if(!window.crypto || !crypto.subtle) throw new Error('Encryption is not available in this browser.');
+  const payload = {v:1, provider:mb.provider, address:mb.address,
+    username:mb.username, domain:mb.domain, label:mb.label || '',
+    secret: mb.secret || {}};
+  const key = await crypto.subtle.generateKey({name:'AES-GCM', length:256}, true, ['encrypt','decrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv},
+    key, new TextEncoder().encode(JSON.stringify(payload)));
+  const rawKey = await crypto.subtle.exportKey('raw', key);
+  const token = ['v1', b64urlEncode(iv), b64urlEncode(ct), b64urlEncode(rawKey)].join('.');
+  return location.origin + location.pathname + '#share=' + token;
+}
+async function decryptShareToken(token){
+  const parts = String(token || '').split('.');
+  if(parts.length !== 4 || parts[0] !== 'v1') throw new Error('bad link');
+  if(!window.crypto || !crypto.subtle) throw new Error('no crypto');
+  const iv = b64urlDecode(parts[1]);
+  const ct = b64urlDecode(parts[2]);
+  const rawKey = b64urlDecode(parts[3]);
+  if(iv.length !== 12 || rawKey.length !== 32) throw new Error('bad link');
+  const key = await crypto.subtle.importKey('raw', rawKey, {name:'AES-GCM'}, false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt({name:'AES-GCM', iv}, key, ct); // throws if tampered
+  const payload = JSON.parse(new TextDecoder().decode(plain));
+  const mb = sanitizeMailbox(Object.assign({id:'shared'}, payload));
+  if(!mb) throw new Error('bad payload');
+  return mb;
+}
+let shareInvalid = false;
+function lockSharedChrome(){
+  document.body.classList.add('share-mode');
+  document.body.dataset.view = 'mailbox';
+  const nav = document.querySelector('.view-nav'); if(nav) nav.hidden = true;
+  $('accountBtn').hidden = true;
+  $('hostStatus').hidden = true;
+  $('themeBtn').hidden = true;
+  const footer = document.querySelector('footer'); if(footer) footer.hidden = true;
+  $('sidePanel').hidden = true;
+  ['accountCard','createCard','goodCard','savedCard'].forEach(id => { const el = $(id); if(el) el.hidden = true; });
+}
+async function enterShareMode(token){
+  shareMode = true;
+  lockSharedChrome();
+  $('mainPanel').hidden = true;
+  const screen = $('shareScreen');
+  screen.hidden = false;
+  $('shareScreenIcon').textContent = '🔐';
+  $('shareScreenTitle').textContent = 'Opening shared mailbox…';
+  $('shareScreenText').textContent = 'Checking the encrypted link. Please wait a moment.';
+  try{
+    sharedMailbox = await decryptShareToken(token);
+  }catch(e){
+    shareInvalid = true;
+    sharedMailbox = null;
+    $('mainPanel').hidden = true;
+    screen.hidden = false;
+    $('shareScreenIcon').textContent = '⛔';
+    $('shareScreenTitle').textContent = 'Invalid or expired share link';
+    $('shareScreenText').textContent =
+      'This link is incomplete, edited or no longer valid, so no mailbox can be opened from it. ' +
+      'Ask the sender to share the full original link again.';
+    document.title = 'Invalid share link — Muhib Temp Mail';
+    return;
+  }
+  // Fresh in-memory store: the visitor's own account/mails are never loaded or shown here.
+  store = {mailboxes:[], activeId:null,
+    theme: (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark',
+    readIds:{}};
+  applyTheme();
+  screen.hidden = true;
+  document.title = sharedMailbox.address + ' — Shared mailbox';
+  setView('mailbox');
+  renderActive();
+  showInboxSkeleton();
+  refreshInbox();
+}
+async function openShareModal(mb){
+  if(!mb || shareMode) return;
+  const modal = $('shareModal');
+  $('shareFor').textContent = 'Mailbox: ' + mb.address + ' (' + Providers[mb.provider].name + ')';
+  $('shareLink').value = 'Creating encrypted link…';
+  $('shareQrBox').hidden = true;
+  $('shareQrBtn').setAttribute('aria-expanded', 'false');
+  modal.hidden = false;
+  document.body.classList.add('modal-open');
+  try{
+    $('shareLink').value = await makeShareLink(mb);
+  }catch(e){
+    $('shareLink').value = '';
+    toast('Could not create share link: ' + e.message);
+  }
+}
+function closeShareModal(){
+  $('shareModal').hidden = true;
+  if($('readerModal').hidden && $('authModal').hidden && $('accountModal').hidden)
+    document.body.classList.remove('modal-open');
+}
+
 /* ---------- Separate screens (ALL widths: desktop top tabs + mobile bottom nav) ----------
    One screen at a time: Create / Mails (list only) / Mailbox.
    JS also sets the hidden attribute so screens stay separate even with old cached CSS. */
 function setView(view){
+  if(shareMode){
+    // Locked: only the shared mailbox (or the invalid-link screen). No dashboard.
+    document.body.dataset.view = 'mailbox';
+    $('sidePanel').hidden = true;
+    $('mainPanel').hidden = shareInvalid || !sharedMailbox;
+    return;
+  }
   if(view === 'inbox') view = 'mailbox';   // old name
   if(view === 'saved') view = 'mails';
   if(!['create','mails','mailbox'].includes(view)) view = 'create';
@@ -1823,6 +2042,53 @@ $('readerDeleteBtn').onclick = async () => {
 };
 
 
+/* ---------- Compose wiring ---------- */
+if($('composeBtn')) $('composeBtn').onclick = () => {
+  if(shareMode) return;
+  const card = $('composeCard');
+  card.hidden = !card.hidden;
+  if(!card.hidden){ updateComposeNote(); $('composeTo').focus(); card.scrollIntoView({behavior:'smooth', block:'start'}); }
+};
+if($('composeCloseBtn')) $('composeCloseBtn').onclick = () => { $('composeCard').hidden = true; };
+if($('composeCopyBtn')) $('composeCopyBtn').onclick = () => {
+  const d = validateCompose(); if(!d) return;
+  const mb = activeMailbox();
+  copyText('From: ' + (mb ? mb.address : '') + '\nTo: ' + d.to +
+    '\nSubject: ' + d.subject + '\n\n' + d.body, 'Draft copied ✓ Paste it where you send from');
+};
+if($('composeExternalBtn')) $('composeExternalBtn').addEventListener('click', () => {
+  toast('Opening Guerrilla Mail Compose — captcha may be required, sending is often suspended', 5000);
+});
+
+/* ---------- Share wiring ---------- */
+if($('shareBtn')) $('shareBtn').onclick = () => { const mb = activeMailbox(); if(mb) openShareModal(mb); };
+$('shareClose').onclick = closeShareModal;
+$('shareModal').addEventListener('click', e => { if(e.target === $('shareModal')) closeShareModal(); });
+$('copyShareBtn').onclick = () => {
+  const link = $('shareLink').value;
+  if(link && link.startsWith('http')) copyText(link, 'Share link copied ✓ Anyone with it can read this mailbox');
+  else toast('Link is not ready yet — wait a moment');
+};
+$('shareLink').addEventListener('click', e => e.target.select());
+$('shareQrBtn').onclick = () => {
+  const link = $('shareLink').value;
+  const box = $('shareQrBox');
+  if(!link.startsWith('http')){ toast('Link is not ready yet — wait a moment'); return; }
+  if(box.hidden){
+    const holder = $('shareQrImg');
+    holder.innerHTML = '';
+    try{
+      new QRCode(holder, {text: link, width:180, height:180,
+        colorDark:'#111827', colorLight:'#ffffff', correctLevel: QRCode.CorrectLevel.M});
+    }catch(e){ holder.textContent = link; }
+    box.hidden = false;
+    $('shareQrBtn').setAttribute('aria-expanded', 'true');
+  }else{
+    box.hidden = true;
+    $('shareQrBtn').setAttribute('aria-expanded', 'false');
+  }
+};
+
 /* ---------- Auth wiring ---------- */
 $('accountBtn').onclick = () => { if(currentUser()) openAccountModal(); else openAuth('login'); };
 $('authClose').onclick = closeAuth;
@@ -1881,22 +2147,31 @@ document.addEventListener('keydown', e => {
   if(e.key !== 'Escape') return;
   if(!$('authModal').hidden) closeAuth();
   if(!$('accountModal').hidden) closeAccountModal();
+  if(!$('shareModal').hidden) closeShareModal();
 });
 
 /* Public API (future backend/Firebase/Supabase can replace the storage layer behind these) */
 window.MuhibTempMail = {signupAccount, loginAccount, logoutAccount, changePassword,
+  makeShareLink, decryptShareToken, openShareModal, createMailbox, setView,
+  get shareMode(){ return shareMode; }, get sharedMailbox(){ return sharedMailbox; },
   deleteAccount, currentUser, openAuth, openAccountModal,
   get store(){ return store; }, saveStore, renderSaved, renderActive, Providers,
   get mailsFilter(){ return mailsFilter; }, set mailsFilter(v){ mailsFilter = v; }};
 
 /* ---------- Boot ---------- */
-applyTheme();
-renderAccount();
-setView('create');
-renderSaved(true);
-renderActive();
-if(activeMailbox()) showInboxSkeleton();
-checkProviders().then(() => refreshInbox());
+const shareMatch = location.hash.match(/^#share=(.+)$/);
+if(shareMatch){
+  enterShareMode(decodeURIComponent(shareMatch[1]));
+  window.addEventListener('hashchange', () => location.reload());
+}else{
+  applyTheme();
+  renderAccount();
+  setView('create');
+  renderSaved(true);
+  renderActive();
+  if(activeMailbox()) showInboxSkeleton();
+  checkProviders().then(() => refreshInbox());
+}
 setInterval(() => { if(!document.hidden && activeMailbox()) refreshInbox(true); }, 8000);
 setInterval(() => { if(!document.hidden) checkSavedCounts(); }, 120000);
 setInterval(() => { if(!document.hidden) checkProviders(); }, 300000); // hosts may come back
