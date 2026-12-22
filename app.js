@@ -2,7 +2,9 @@
 /* Muhib Temp Mail — provider adapters + saved mailboxes (localStorage) + OTP helper.
    v2: race-safe polling, honest host status, local QR, hardened storage/import. */
 const $ = id => document.getElementById(id);
-const STORE_KEY = 'muhibTempMail.v1';
+const STORE_KEY = 'muhibTempMail.v1'; // guest profile (legacy key, kept for migration)
+const ACCOUNTS_KEY = 'muhibTempMail.accounts.v1';
+const SESSION_KEY = 'muhibTempMail.session.v1';
 const BLOCKED_DOMAINS = new Set(['adultsexshop.com','g2g.com','cmcmarkets.com','offgamers.com','safufinance.vip','db-nft.nl','tradingsafely.net','xcode-cards.com']);
 const SUSPICIOUS = /(casino|betting|adult|porn|xxx|viagra|crypto-?invest|free-?money)/i;
 
@@ -29,6 +31,9 @@ function sanitizeMailbox(raw){
 function loadStore(){
   let raw = {};
   try{ raw = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }catch(e){ raw = {}; }
+  return normalizeStore(raw);
+}
+function normalizeStore(raw){
   if(!raw || typeof raw !== 'object' || Array.isArray(raw)) raw = {};
   const seen = new Set();
   const mailboxes = (Array.isArray(raw.mailboxes) ? raw.mailboxes : [])
@@ -68,12 +73,20 @@ function sortMailboxes(list){
 }
 function newId(){ return 'mb' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
 let store = null; // set after Providers is defined (sanitizeMailbox needs it)
+let accountsDb = {users:[], sessionUserId:null};
+let currentUserId = null;
 let saveWarned = false;
 function saveStore(){
   try{
     const keys = Object.keys(store.readIds);
     if(keys.length > 800) keys.slice(0, keys.length - 800).forEach(k => delete store.readIds[k]);
-    localStorage.setItem(STORE_KEY, JSON.stringify(store));
+    const user = currentUser();
+    if(user){
+      user.data = JSON.parse(JSON.stringify(store)); // mails/settings sirf is account mein
+      saveAccounts();
+    }else{
+      localStorage.setItem(STORE_KEY, JSON.stringify(store)); // guest profile
+    }
   }catch(e){
     if(!saveWarned){ saveWarned = true; toast('⚠ Browser storage is full — export a backup, then delete old mailboxes.'); }
   }
@@ -387,7 +400,273 @@ function mailTmAdapter(base, name){
 }
 Providers.mailtm = mailTmAdapter('https://api.mail.tm', 'mail.tm');
 Providers.mailgw = mailTmAdapter('https://api.mail.gw', 'mail.gw');
-store = loadStore();
+
+/* ---------- Accounts (local-only auth; storage layer ready for a future backend) ----------
+   Accounts + each account's mails/settings live in localStorage on this device.
+   Passwords are stored only as salted SHA-256 hashes (WebCrypto), never plain.
+   This is local convenience auth, not server security, and does not sync devices. */
+function currentUser(){
+  return accountsDb.users.find(u => u.id === currentUserId) || null;
+}
+function sanitizeUser(raw){
+  if(!raw || typeof raw !== 'object') return null;
+  const login = normalizeLogin(raw.login);
+  if(!login || typeof raw.salt !== 'string' || typeof raw.hash !== 'string') return null;
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : newId(),
+    name: String(raw.name || login).slice(0, 40),
+    login, salt: raw.salt, hash: raw.hash,
+    createdAt: raw.createdAt || null,
+    data: (raw.data && typeof raw.data === 'object') ? raw.data : {}
+  };
+}
+function loadAccounts(){
+  let raw = {};
+  try{ raw = JSON.parse(localStorage.getItem(ACCOUNTS_KEY)) || {}; }catch(e){ raw = {}; }
+  const users = (Array.isArray(raw.users) ? raw.users : []).map(sanitizeUser).filter(Boolean);
+  const seen = new Set();
+  accountsDb = {
+    users: users.filter(u => { if(seen.has(u.login)) return false; seen.add(u.login); return true; }),
+    sessionUserId: typeof raw.sessionUserId === 'string' ? raw.sessionUserId : null
+  };
+  let sessionId = accountsDb.sessionUserId;
+  try{ sessionId = sessionStorage.getItem(SESSION_KEY) || sessionId; }catch(e){}
+  currentUserId = accountsDb.users.some(u => u.id === sessionId) ? sessionId : null;
+}
+function saveAccounts(){
+  localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accountsDb));
+}
+function normalizeLogin(v){
+  const login = String(v || '').trim().toLowerCase();
+  if(login.includes('@')) return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(login) ? login : '';
+  return /^[a-z0-9._-]{3,30}$/.test(login) ? login : '';
+}
+function randomSalt(){
+  const buf = new Uint8Array(16);
+  if(window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf);
+  else for(let i = 0; i < buf.length; i++) buf[i] = Math.floor(Math.random() * 256);
+  return Array.from(buf, b => b.toString(16).padStart(2, '0')).join('');
+}
+async function hashPassword(password, salt){
+  const text = salt + '::' + password;
+  if(window.crypto && crypto.subtle && crypto.subtle.digest){
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+  }
+  // Fallback only where WebCrypto is unavailable (e.g. non-secure context):
+  // iterated FNV-1a so the plain password is still never stored.
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for(let round = 0; round < 5000; round++){
+    for(let i = 0; i < text.length; i++){
+      h1 = Math.imul(h1 ^ text.charCodeAt(i), 0x01000193) >>> 0;
+      h2 = Math.imul(h2 ^ (text.charCodeAt(i) + round), 0x85ebca6b) >>> 0;
+    }
+  }
+  return 'fnv' + h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+}
+function safeEqual(a, b){
+  a = String(a || ''); b = String(b || '');
+  let diff = a.length ^ b.length;
+  const len = Math.max(a.length, b.length);
+  for(let i = 0; i < len; i++) diff |= (a.charCodeAt(i % (a.length || 1)) || 0) ^ (b.charCodeAt(i % (b.length || 1)) || 0);
+  return diff === 0;
+}
+function initials(name, login){
+  const src = String(name || login || '?').trim();
+  const parts = src.split(/[\s@._-]+/).filter(Boolean);
+  return ((parts[0] || '?')[0] + ((parts[1] || '')[0] || '')).toUpperCase();
+}
+function guestMailCount(){
+  if(currentUser()) return 0;
+  return store ? store.mailboxes.length : 0;
+}
+function migrateGuestMails(user){
+  const guest = loadStore();
+  if(!guest.mailboxes.length) return 0;
+  const data = normalizeStore(user.data);
+  let moved = 0;
+  for(const mb of guest.mailboxes){
+    if(data.mailboxes.some(m => m.provider === mb.provider && m.address === mb.address)) continue;
+    const copy = JSON.parse(JSON.stringify(mb));
+    const oldId = copy.id;
+    copy.id = newId();
+    copy.order = data.mailboxes.length + 1;
+    data.mailboxes.push(copy);
+    Object.keys(guest.readIds).forEach(k => {
+      if(k.startsWith(oldId + ':')) data.readIds[copy.id + k.slice(oldId.length)] = 1;
+    });
+    moved++;
+  }
+  sortMailboxes(data.mailboxes);
+  if(!data.activeId && data.mailboxes.length) data.activeId = data.mailboxes[0].id;
+  user.data = data;
+  // Guest profile khali kar do taake mails do jagah na rahein (theme guest ka rehne do)
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify({mailboxes:[], activeId:null, theme:guest.theme, readIds:{}})); }catch(e){}
+  return moved;
+}
+function setSession(userId, remember){
+  currentUserId = userId;
+  accountsDb.sessionUserId = remember ? userId : null;
+  try{
+    if(userId && !remember) sessionStorage.setItem(SESSION_KEY, userId);
+    else sessionStorage.removeItem(SESSION_KEY);
+  }catch(e){}
+  saveAccounts();
+}
+function activateProfile(){
+  const user = currentUser();
+  store = user ? normalizeStore(user.data) : loadStore();
+  if(user) user.data = JSON.parse(JSON.stringify(store));
+  savedRenderSig = ''; inboxRenderSig = '';
+  clearInboxState();
+  applyTheme();
+  renderAccount();
+  renderSaved(true);
+  renderActive();
+  setView(activeMailbox() ? 'inbox' : 'create');
+  if(activeMailbox()) showInboxSkeleton();
+  refreshInbox();
+}
+async function signupAccount(name, loginRaw, password, password2, remember, migrate){
+  name = String(name || '').trim().slice(0, 40);
+  const login = normalizeLogin(loginRaw);
+  if(name.length < 2) throw new Error('Apna naam likho (kam az kam 2 letters).');
+  if(!login) throw new Error('Sahi email ya username likho (username: 3-30 letters/numbers, space nahi).');
+  if(String(password || '').length < 6) throw new Error('Password kam az kam 6 characters ka rakho.');
+  if(password !== password2) throw new Error('Dono password same nahi hain — dobara check karo.');
+  if(accountsDb.users.some(u => u.login === login))
+    throw new Error('Ye email/username pehle se registered hai — Login karo.');
+  const salt = randomSalt();
+  const user = {id:newId(), name, login, salt,
+    hash: await hashPassword(password, salt),
+    createdAt: new Date().toISOString(),
+    data:{mailboxes:[], activeId:null, theme: store ? store.theme : 'dark', readIds:{}}};
+  accountsDb.users.push(user);
+  const moved = migrate ? migrateGuestMails(user) : 0;
+  setSession(user.id, remember);
+  saveAccounts();
+  activateProfile();
+  return {user, moved};
+}
+async function loginAccount(loginRaw, password, remember, migrate){
+  const login = normalizeLogin(loginRaw);
+  const user = accountsDb.users.find(u => u.login === login);
+  if(!user) throw new Error('Ye account nahi mila — pehle Sign up karo, ya email/username check karo.');
+  const hash = await hashPassword(String(password || ''), user.salt);
+  if(!safeEqual(hash, user.hash)) throw new Error('Password ghalat hai — dobara try karo.');
+  const moved = migrate ? migrateGuestMails(user) : 0;
+  setSession(user.id, remember);
+  saveAccounts();
+  activateProfile();
+  return {user, moved};
+}
+function logoutAccount(){
+  setSession(null, false);
+  activateProfile();
+  toast('Logout ho gaya — guest mode on hai. Aap ke mails account mein save hain ✓');
+}
+async function changePassword(oldPassword, newPassword, newPassword2){
+  const user = currentUser();
+  if(!user) throw new Error('Pehle login karo.');
+  const hash = await hashPassword(String(oldPassword || ''), user.salt);
+  if(!safeEqual(hash, user.hash)) throw new Error('Purana password ghalat hai.');
+  if(String(newPassword || '').length < 6) throw new Error('Naya password kam az kam 6 characters ka rakho.');
+  if(newPassword !== newPassword2) throw new Error('Dono naye password same nahi hain.');
+  user.salt = randomSalt();
+  user.hash = await hashPassword(newPassword, user.salt);
+  saveAccounts();
+}
+function deleteAccount(){
+  const user = currentUser();
+  if(!user) return false;
+  accountsDb.users = accountsDb.users.filter(u => u.id !== user.id);
+  setSession(null, false);
+  saveAccounts();
+  activateProfile();
+  return true;
+}
+let accountRenderSig = '';
+function renderAccount(){
+  const user = currentUser();
+  const sig = (user ? user.id + '|' + user.name + '|' + user.login : 'guest') + '|' + (store ? store.mailboxes.length : 0);
+  if(sig === accountRenderSig && $('accountSummary').innerHTML) return;
+  accountRenderSig = sig;
+  const btnLabel = $('accountBtnLabel'), avatar = $('accountAvatar');
+  const summary = $('accountSummary'), actions = $('accountActions'), badge = $('accountBadge');
+  if(user){
+    avatar.hidden = false; avatar.textContent = initials(user.name, user.login);
+    btnLabel.textContent = user.name;
+    badge.textContent = 'LOGIN ✓';
+    summary.innerHTML = `<span class="avatar">${esc(initials(user.name, user.login))}</span>
+      <div><b>${esc(user.name)}</b><span>${esc(user.login)} · ${store.mailboxes.length} mail(s) is account mein save</span></div>`;
+    actions.innerHTML = `
+      <button class="btn primary small" type="button" data-account-act="manage">⚙ Account settings</button>
+      <button class="btn ghost small" type="button" data-account-act="logout">Logout</button>`;
+  }else{
+    avatar.hidden = true;
+    btnLabel.textContent = '👤 Login / Sign up';
+    badge.textContent = 'GUEST';
+    summary.innerHTML = `<span class="avatar">👤</span>
+      <div><b>Guest mode</b><span>Login karo taake mails aap ke account mein hamesha save rahein.</span></div>`;
+    actions.innerHTML = `
+      <button class="btn primary small" type="button" data-account-act="login">Login</button>
+      <button class="btn ghost small" type="button" data-account-act="signup">Sign up — naya account</button>`;
+  }
+  actions.querySelectorAll('[data-account-act]').forEach(b => {
+    b.onclick = () => {
+      const act = b.dataset.accountAct;
+      if(act === 'login') openAuth('login');
+      else if(act === 'signup') openAuth('signup');
+      else if(act === 'manage') openAccountModal();
+      else if(act === 'logout') logoutAccount();
+    };
+  });
+}
+function updateMigrateRows(){
+  const n = guestMailCount();
+  [['loginMigrateRow','loginMigrateText'], ['signupMigrateRow','signupMigrateText']].forEach(([row, text]) => {
+    $(row).hidden = !n;
+    if(n) $(text).textContent = `Mere current guest mails (${n}) is account mein move kar do`;
+  });
+}
+function openAuth(tab){
+  updateMigrateRows();
+  switchAuthTab(tab || 'login');
+  $('authModal').hidden = false;
+  document.body.classList.add('modal-open');
+  setTimeout(() => $(tab === 'signup' ? 'signupName' : 'loginId').focus(), 60);
+}
+function closeAuth(){
+  $('authModal').hidden = true;
+  if($('readerModal').hidden && $('accountModal').hidden) document.body.classList.remove('modal-open');
+}
+function switchAuthTab(tab){
+  const login = tab !== 'signup';
+  $('loginForm').hidden = !login;
+  $('signupForm').hidden = login;
+  $('tabLogin').classList.toggle('active', login);
+  $('tabSignup').classList.toggle('active', !login);
+  $('authTitle').textContent = login ? '👤 Login' : '👤 Naya account banao';
+}
+function openAccountModal(){
+  const user = currentUser();
+  if(!user){ openAuth('login'); return; }
+  $('accountModalMeta').textContent = 'Account isi browser/device mein save hai — doosri device par sync nahi hota.';
+  $('accountProfile').innerHTML = `<span class="avatar">${esc(initials(user.name, user.login))}</span>
+    <div><b>${esc(user.name)}</b><span>${esc(user.login)}</span>
+    <span>${store.mailboxes.length} mail(s) save · account bana: ${user.createdAt ? esc(new Date(user.createdAt).toLocaleDateString()) : '—'}</span></div>`;
+  $('changePasswordMsg').textContent = '';
+  $('accountModal').hidden = false;
+  document.body.classList.add('modal-open');
+}
+function closeAccountModal(){
+  $('accountModal').hidden = true;
+  if($('readerModal').hidden && $('authModal').hidden) document.body.classList.remove('modal-open');
+}
+
+loadAccounts();
+store = currentUser() ? normalizeStore(currentUser().data) : loadStore();
+if(currentUser()) currentUser().data = JSON.parse(JSON.stringify(store));
 
 /* ---------- Hosts / domains (progressive: UI updates as each host answers) ---------- */
 function renderHostStatus(){
@@ -470,6 +749,7 @@ function renderSaved(force){
   const sig = store.activeId + '|' + store.mailboxes.map(m =>
     [m.id, m.order, m.address, m.label, m.unread, m.provider, m.domain, m.createdAt].join(':')).join('|');
   $('savedCount').textContent = store.mailboxes.length;
+  if(typeof renderAccount === 'function' && $('accountSummary')) renderAccount();
   const totalUnread = store.mailboxes.reduce((n, m) => n + (m.unread || 0), 0);
   const navBadge = $('navSavedBadge');
   navBadge.hidden = !store.mailboxes.length;
@@ -578,7 +858,7 @@ function renderActive(){
   const mb = activeMailbox();
   $('activeAddress').textContent = mb ? mb.address : 'No mailbox yet — create one';
   $('activeMeta').textContent = mb
-    ? 'Mail ' + (store.mailboxes.indexOf(mb) + 1) + ' · ' + (mb.label ? mb.label + ' · ' : '') + Providers[mb.provider].name + ' · saved in this browser for reuse'
+    ? 'Mail ' + (store.mailboxes.indexOf(mb) + 1) + ' · ' + (mb.label ? mb.label + ' · ' : '') + Providers[mb.provider].name + (currentUser() ? ' · ' + currentUser().name + ' ke account mein save' : ' · guest mode mein save — login karo taake account mein save rahe')
     : 'Pick a host on the left, then tap Create mailbox.';
   $('copyBtn').disabled = $('qrBtn').disabled = $('refreshBtn').disabled = !mb;
   $('startCreateBtn').hidden = !!mb;
@@ -830,11 +1110,13 @@ async function checkSavedCounts(){
 function exportBackup(){
   if(!store.mailboxes.length){ toast('Abhi koi mail nahi bana — export karne ko kuch nahi'); return; }
   const blob = new Blob([JSON.stringify(
-    {app:'muhib-temp-mail', version:3, exportedAt:new Date().toISOString(), mailboxes: store.mailboxes},
+    {app:'muhib-temp-mail', version:4, exportedAt:new Date().toISOString(),
+     account: currentUser() ? {name:currentUser().name, login:currentUser().login} : null,
+     mailboxes: store.mailboxes},
     null, 2)], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'muhib-temp-mail-backup.json';
+  a.download = 'muhib-temp-mail-backup' + (currentUser() ? '-' + currentUser().login.replace(/[^a-z0-9]+/gi,'-') : '-guest') + '.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast('Backup downloaded ✓ Keep it private — it can open your mailboxes.');
@@ -962,8 +1244,75 @@ $('readerDeleteBtn').onclick = async () => {
   }
 };
 
+
+/* ---------- Auth wiring ---------- */
+$('accountBtn').onclick = () => { if(currentUser()) openAccountModal(); else openAuth('login'); };
+$('authClose').onclick = closeAuth;
+$('accountClose').onclick = closeAccountModal;
+$('authModal').addEventListener('click', e => { if(e.target === $('authModal')) closeAuth(); });
+$('accountModal').addEventListener('click', e => { if(e.target === $('accountModal')) closeAccountModal(); });
+$('tabLogin').onclick = () => switchAuthTab('login');
+$('tabSignup').onclick = () => switchAuthTab('signup');
+$('guestBtn').onclick = () => { closeAuth(); toast('Guest mode on hai — mails isi browser mein save rahenge'); };
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('loginMsg'); msg.className = 'msg'; msg.textContent = 'Login ho raha hai…';
+  try{
+    const {user, moved} = await loginAccount($('loginId').value, $('loginPassword').value,
+      $('loginRemember').checked, $('loginMigrate').checked);
+    $('loginPassword').value = '';
+    closeAuth();
+    toast('Welcome back, ' + user.name + ' ✓' + (moved ? ' ' + moved + ' guest mail(s) account mein move ho gaye.' : ''));
+  }catch(err){ msg.className = 'msg err'; msg.textContent = err.message; }
+});
+$('signupForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('signupMsg'); msg.className = 'msg'; msg.textContent = 'Account ban raha hai…';
+  try{
+    const {user, moved} = await signupAccount($('signupName').value, $('signupId').value,
+      $('signupPassword').value, $('signupPassword2').value,
+      $('signupRemember').checked, $('signupMigrate').checked);
+    $('signupPassword').value = $('signupPassword2').value = '';
+    closeAuth();
+    toast('Account ban gaya, ' + user.name + ' ✓ Aap ke mails ab is account mein save rahenge.' +
+      (moved ? ' ' + moved + ' guest mail(s) move ho gaye.' : ''));
+  }catch(err){ msg.className = 'msg err'; msg.textContent = err.message; }
+});
+$('changePasswordForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('changePasswordMsg'); msg.className = 'msg'; msg.textContent = 'Change ho raha hai…';
+  try{
+    await changePassword($('oldPassword').value, $('newPassword').value, $('newPassword2').value);
+    $('oldPassword').value = $('newPassword').value = $('newPassword2').value = '';
+    msg.className = 'msg ok'; msg.textContent = '✓ Password change ho gaya.';
+    toast('Password change ho gaya ✓');
+  }catch(err){ msg.className = 'msg err'; msg.textContent = err.message; }
+});
+$('logoutBtn').onclick = () => { closeAccountModal(); logoutAccount(); };
+$('accountExportBtn').onclick = exportBackup;
+$('deleteAccountBtn').onclick = () => {
+  const user = currentUser(); if(!user) return;
+  if(!confirm('Account "' + user.login + '" delete kar dein?\nIs account ke saare saved mails (' +
+      store.mailboxes.length + ') is browser se delete ho jayenge. Ye wapas nahi aayega.')) return;
+  if(!confirm('Pakka delete karna hai? Pehle backup export kar lena behtar hai.')) return;
+  closeAccountModal();
+  deleteAccount();
+  toast('Account delete ho gaya — guest mode on hai');
+};
+document.addEventListener('keydown', e => {
+  if(e.key !== 'Escape') return;
+  if(!$('authModal').hidden) closeAuth();
+  if(!$('accountModal').hidden) closeAccountModal();
+});
+
+/* Public API (future backend/Firebase/Supabase can replace the storage layer behind these) */
+window.MuhibTempMail = {signupAccount, loginAccount, logoutAccount, changePassword,
+  deleteAccount, currentUser, openAuth, openAccountModal,
+  get store(){ return store; }, saveStore, renderSaved, renderActive};
+
 /* ---------- Boot ---------- */
 applyTheme();
+renderAccount();
 setView(activeMailbox() ? 'inbox' : 'create');
 renderSaved(true);
 renderActive();

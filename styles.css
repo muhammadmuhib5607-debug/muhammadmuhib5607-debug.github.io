@@ -93,7 +93,7 @@ button{font-family:inherit}
 .chip{font-size:11px;font-weight:800;letter-spacing:.1em;padding:4px 10px;border-radius:999px}
 .chip-free{background:rgba(34,197,94,.16);color:var(--green);border:1px solid var(--green)}
 .field{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:13px}
-select,input[type="text"],input[type="search"]{
+select,input[type="text"],input[type="search"],input[type="password"]{
   width:100%;margin-top:7px;padding:13px 14px;border-radius:13px;border:1px solid var(--border);
   background:var(--input-bg);color:var(--text);font-size:15px;outline:none;transition:.15s;min-height:48px;
 }
@@ -360,4 +360,34 @@ footer{
   .mail-number{width:38px;height:38px;border-radius:12px;font-size:17px}
   .saved-item .addr{padding-right:0}
   .saved-item.active::before{position:static;display:inline-block;margin-bottom:6px}
+}
+
+/* ---------- Account / auth ---------- */
+.account-btn{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--border);background:var(--card);color:var(--text);padding:8px 14px;border-radius:999px;cursor:pointer;font-size:13.5px;font-weight:700;min-height:42px;transition:.15s;white-space:nowrap}
+.account-btn:hover{border-color:var(--indigo);transform:translateY(-1px)}
+.avatar{width:28px;height:28px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800;flex-shrink:0}
+.account-card{border-color:rgba(99,102,241,.45)}
+.account-summary{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.account-summary .avatar{width:46px;height:46px;font-size:17px}
+.account-summary b{display:block;font-size:16px}
+.account-summary span{color:var(--muted);font-size:13px}
+#accountActions{gap:8px;margin-bottom:10px}
+.account-note{margin:0}
+.auth-box{max-width:520px}
+.auth-tabs{display:flex;width:100%;margin:14px 0 16px}
+.auth-tabs .seg{flex:1}
+.auth-form{display:flex;flex-direction:column;gap:4px}
+.auth-form .field{margin-bottom:8px}
+.auth-form input[type="text"],.auth-form input[type="password"]{width:100%}
+.check-row{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;color:var(--muted);padding:7px 0;cursor:pointer;line-height:1.45}
+.check-row input{width:18px;height:18px;margin-top:1px;flex-shrink:0;accent-color:var(--indigo)}
+.migrate-row{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.4);border-radius:12px;padding:10px 12px;color:var(--text)}
+.account-profile{display:flex;gap:13px;align-items:center;background:var(--input-bg);border:1px solid var(--border);border-radius:16px;padding:15px;margin-bottom:6px}
+.account-profile .avatar{width:52px;height:52px;font-size:19px}
+.account-profile b{display:block;font-size:17px}
+.account-profile span{color:var(--muted);font-size:13px;display:block}
+@media(max-width:640px){
+  .host-status{display:none}
+  .account-btn{padding:7px 11px;font-size:12.5px}
+  .brand p{display:none}
 }
