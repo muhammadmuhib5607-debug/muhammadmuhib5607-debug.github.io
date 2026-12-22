@@ -82,7 +82,7 @@ function saveStore(){
     if(keys.length > 800) keys.slice(0, keys.length - 800).forEach(k => delete store.readIds[k]);
     const user = currentUser();
     if(user){
-      user.data = JSON.parse(JSON.stringify(store)); // mails/settings sirf is account mein
+      user.data = JSON.parse(JSON.stringify(store)); // mails/settings stay inside this account only
       saveAccounts();
     }else{
       localStorage.setItem(STORE_KEY, JSON.stringify(store)); // guest profile
@@ -143,7 +143,7 @@ async function fetchJSON(url, opts = {}, timeoutMs = 20000){
     const text = await res.text();
     let data = null; try{ data = JSON.parse(text); }catch(e){ /* non-JSON body */ }
     if(!res.ok){
-      const detail = data && (data.error || data.message || data.detail || data['hydra:description']);
+      const detail = data && ((data.error && typeof data.error === 'object' ? data.error.message : data.error) || data.message || data.detail || data['hydra:description']);
       throw new Error(typeof detail === 'string' && detail ? detail : ('Server error (HTTP ' + res.status + ')'));
     }
     return data;
@@ -464,31 +464,394 @@ Providers.grabmail = grabAdapter('grabmail.io');
 Providers.mixozia = grabAdapter('mixozia.com');
 Providers.linqmail = grabAdapter('linqmail.com');
 
-/* ---------- Screenshot hosts jo browser se kaam NAHI karte (live-tested 2026-12-22) ----------
-   Sach ye hai: in ki API ya to hai hi nahi, ya browser (CORS) se blocked hai.
-   Is liye ye host list mein saaf Offline dikhte hain — jhoot-moot Online nahi. */
-function unavailableHost(name, reason, note){
+/* ---------- More tested hosts (live-tested 2026-12-22, CORS open, no API key) ----------
+   Only hosts that answered from a browser origin are integrated. Offline hosts
+   are never shown in the UI. Tokens/keys/passwords live only in mailbox.secret. */
+function pickMsg(e, fallbackId){
+  e = e || {};
+  const fromObj = (e.from && typeof e.from === 'object') ? (e.from.name ? e.from.name + ' <' + (e.from.address || '') + '>' : e.from.address) : null;
+  const html = e.html || e.html_body || e.body_html || e.htmlBody || '';
+  const text = e.text || e.body_text || e.text_body || e.body || e.intro || e.snippet || e.preview || e.excerpt || '';
   return {
-    name, note, unavailable: true,
-    async domains(){ throw new Error(reason); },
-    async create(){ throw new Error(reason); },
-    async list(){ throw new Error(reason); },
-    async remove(){ throw new Error(reason); }
+    id: String(e.id ?? e.message_id ?? e.mail_id ?? e.key ?? fallbackId ?? ''),
+    from: fromObj || e.from || e.sender || e.mail_from || e.headerfrom || e.mailfrom || e.from_address || 'Unknown sender',
+    subject: e.subject || e.mail_subject || '(no subject)',
+    date: e.date || e.created_at || e.createdAt || e.received_at || e.receivedAt || e.time || e.timestamp || '',
+    text: (typeof text === 'string' && text && !/<[a-z][\s\S]*>/i.test(text)) ? text : stripHtml(html || text || ''),
+    html: typeof html === 'string' ? html : ''
   };
 }
-Providers.harakiri = unavailableHost('harakirimail.com',
-  'API available nahi — site browser se blocked hai',
-  'HarakiriMail ki koi public API nahi mili aur site direct requests block karti hai (403), is liye ye host is website se nahi chal sakta.');
-Providers.catchmail = unavailableHost('catchmail.io',
-  'API hai lekin browser se blocked (CORS)',
-  'Catchmail ki free API hai, lekin wo doosri websites (browser) se access allow nahi karti, is liye yahan inbox nahi khul sakta.');
-Providers.throwaway = unavailableHost('throwawaymail.app',
-  'API hai lekin browser se blocked (CORS)',
-  'ThrowawayMail ki free API hai (10 minute wale mailbox), lekin browser access allow nahi, is liye yahan nahi chal sakta.');
-Providers.grrla = unavailableHost('grr.la',
-  'API se ye domain nahi milta',
-  'grr.la Guerrilla Mail ka domain hai, lekin un ki API sirf guerrillamailblock.com address deti hai — upar Guerrilla Mail host use karo.');
+function msgArray(d){
+  if(Array.isArray(d)) return d;
+  if(!d || typeof d !== 'object') return [];
+  return d.messages || d.emails || d.data || d.items || d.list || d.inbox || [];
+}
+const _domainCache = {};
+function cachedDomains(key, url, extract){
+  if(!_domainCache[key]){
+    _domainCache[key] = fetchJSON(url, {}, 12000)
+      .then(extract)
+      .catch(e => { delete _domainCache[key]; throw e; });
+  }
+  return _domainCache[key];
+}
+async function fetchRetry(url, opts, timeoutMs){
+  try{ return await fetchJSON(url, opts, timeoutMs); }
+  catch(e){ await new Promise(r => setTimeout(r, 900)); return fetchJSON(url, opts, timeoutMs); }
+}
+function noDelete(){ throw new Error('This host does not allow deleting single messages here.'); }
 
+/* maildrop.cc — public inbox, max 10 messages, cleared after 24h inactivity */
+Providers.maildrop = {
+  name: 'maildrop.cc',
+  note: 'Public inbox — anyone who knows the address can read it, so use a random username. Keeps at most 10 messages; mailbox is cleared after about 24 hours of inactivity.',
+  async _gql(query){
+    const d = await fetchJSON('https://api.maildrop.cc/graphql',
+      {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({query})}, 15000);
+    if(d && d.errors && d.errors.length) throw new Error(d.errors[0].message || 'Host error');
+    return (d && d.data) || {};
+  },
+  async domains(){ await this._gql('{ ping(message:"hi") }'); return ['maildrop.cc']; },
+  async create(username, domain){
+    const existing = await this.list({address: username + '@' + domain, username, domain}, {light:true});
+    return {address: username + '@' + domain, username, domain, secret:{}, existingCount: existing.length};
+  },
+  async list(mb, opts = {}){
+    const box = JSON.stringify(mb.username);
+    const fields = opts.light ? 'id date headerfrom mailfrom subject' : 'id date headerfrom mailfrom subject html data';
+    const d = await this._gql(`{ inbox(mailbox:${box}) { ${fields} } }`);
+    return (d.inbox || []).map(e => {
+      const m = pickMsg(e);
+      if(!m.text && e.data) m.text = stripHtml(String(e.data).split(/\r?\n\r?\n/).slice(1).join('\n'));
+      return m;
+    });
+  },
+  async remove(mb, id){
+    await this._gql(`mutation { delete(mailbox:${JSON.stringify(mb.username)}, id:${JSON.stringify(String(id))}) }`);
+  }
+};
+
+/* inboxkitten.com — public inbox */
+Providers.inboxkitten = {
+  name: 'inboxkitten.com',
+  note: 'Public inbox — anyone who knows the address can read it, so use a random username and copy OTPs quickly.',
+  async domains(){
+    await fetchJSON('https://inboxkitten.com/api/v1/mail/list?recipient=hostcheck' + Math.floor(Math.random()*1e6), {}, 12000);
+    return ['inboxkitten.com'];
+  },
+  async create(username, domain){
+    const existing = await this.list({address: username + '@' + domain, username, domain}, {light:true});
+    return {address: username + '@' + domain, username, domain, secret:{}, existingCount: existing.length};
+  },
+  async list(mb, opts = {}){
+    const d = await fetchJSON('https://inboxkitten.com/api/v1/mail/list?recipient=' + encodeURIComponent(mb.username), {}, 15000);
+    const out = [];
+    for(const e of msgArray(d).slice(0, 25)){
+      const m = pickMsg(e, e.storage && e.storage.key);
+      const key = e.storage && e.storage.region && e.storage.key ? e.storage.region + '-' + e.storage.key : null;
+      if(key) m.id = key;
+      if(!opts.light && key && !m.html){
+        try{
+          const res = await fetch('https://inboxkitten.com/api/v1/mail/getHtml?mailKey=' + encodeURIComponent(key));
+          if(res.ok){ m.html = await res.text(); if(!m.text) m.text = stripHtml(m.html); }
+        }catch(err){ /* summary is enough */ }
+      }
+      out.push(m);
+    }
+    return out;
+  },
+  async remove(){ noDelete(); }
+};
+
+/* quicktempemail.pro — 24h inbox */
+Providers.quicktemp = {
+  name: 'quicktempemail.pro',
+  note: 'Inbox expires after about 24 hours. Anyone who knows the address can read it unless locked, so use a random username.',
+  async domains(){
+    await fetchJSON('https://quicktempemail.pro/api/v1/inbox/' + encodeURIComponent('hostcheck' + Math.floor(Math.random()*1e6) + '@quicktempemail.pro') + '/messages', {}, 12000);
+    return ['quicktempemail.pro'];
+  },
+  async create(username, domain){
+    const d = await fetchJSON('https://quicktempemail.pro/api/v1/inbox/create?username=' + encodeURIComponent(username),
+      {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'}, 15000);
+    const address = (d && d.email) || (username + '@' + domain);
+    return {address, username: address.split('@')[0], domain, secret:{}};
+  },
+  async list(mb){
+    const d = await fetchJSON('https://quicktempemail.pro/api/v1/inbox/' + encodeURIComponent(mb.address) + '/messages', {}, 15000);
+    return msgArray(d).map(e => pickMsg(e));
+  },
+  async remove(){ noDelete(); }
+};
+
+/* TempMailKey network — random address, private inbox key, ~24h */
+function tempMailKeyAdapter(domain){
+  return {
+    name: domain, randomOnly: true,
+    note: 'TempMailKey network. Random address with a private inbox key (saved in your browser). Inbox expires after about 24 hours; messages are deleted about 24 hours after arrival.',
+    async domains(){
+      const list = await cachedDomains('tmk', 'https://tempmailkey.com/api/v1/domains',
+        d => (d && d.domains) || []);
+      if(!list.includes(domain)) throw new Error('Domain not available right now');
+      return [domain];
+    },
+    async create(username, dom){
+      const d = await fetchRetry('https://tempmailkey.com/api/v1/inbox',
+        {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({domain: dom})}, 15000);
+      if(!d || !d.address || !d.key) throw new Error('Host did not create an inbox — try again');
+      return {address: d.address, username: d.address.split('@')[0], domain: dom, secret:{key: d.key}};
+    },
+    async list(mb, opts = {}){
+      if(!mb.secret || !mb.secret.key) throw new Error('Saved inbox key missing for this mailbox');
+      const auth = {headers:{Authorization:'Bearer ' + mb.secret.key}};
+      const d = await fetchRetry('https://tempmailkey.com/api/v1/inbox', auth, 15000);
+      const out = [];
+      for(const e of msgArray(d).slice(0, 25)){
+        let full = e;
+        if(!opts.light && e.id && !e.text && !e.body && !e.html){
+          try{ full = Object.assign({}, e, await fetchRetry('https://tempmailkey.com/api/v1/messages/' + encodeURIComponent(e.id), auth, 15000)); }
+          catch(err){ full = e; }
+        }
+        out.push(pickMsg(full));
+      }
+      return out;
+    },
+    async remove(){ noDelete(); }
+  };
+}
+Providers.drumika = tempMailKeyAdapter('drumika.com');
+Providers.quelano = tempMailKeyAdapter('quelano.com');
+Providers.trunika = tempMailKeyAdapter('trunika.com');
+
+/* EmailSuite network — account + password, host says addresses/mail are permanent */
+function emailSuiteAdapter(domain){
+  return {
+    name: domain,
+    note: 'EmailSuite network. Password-protected inbox (password saved in your browser). The host says addresses and mail are permanent; still copy important OTPs.',
+    async domains(){
+      const list = await cachedDomains('emailsuite', 'https://api.emailsuite.shop/api/v1/domains',
+        d => Array.isArray(d) ? d : ((d && d.domains) || []));
+      if(!list.includes(domain)) throw new Error('Domain not available right now');
+      return [domain];
+    },
+    async _token(address, password){
+      const tok = await fetchJSON('https://api.emailsuite.shop/api/v1/token',
+        {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({address, password})}, 15000);
+      const token = tok && (tok.token || tok.access_token);
+      if(!token) throw new Error('Host did not return a login token');
+      return token;
+    },
+    async create(username, dom){
+      const address = username + '@' + dom;
+      const password = randPass();
+      await fetchJSON('https://api.emailsuite.shop/api/v1/accounts',
+        {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({address, password})}, 15000);
+      const token = await this._token(address, password);
+      return {address, username, domain: dom, secret:{password, token}};
+    },
+    async list(mb, opts = {}){
+      let token = mb.secret && mb.secret.token;
+      const get = t => fetchJSON('https://api.emailsuite.shop/api/v1/messages?page=1&limit=30',
+        {headers:{Authorization:'Bearer ' + t}}, 15000);
+      let d;
+      try{ if(!token) throw new Error('no token'); d = await get(token); }
+      catch(e){
+        if(!mb.secret || !mb.secret.password) throw new Error('Saved login missing for this mailbox');
+        token = await this._token(mb.address, mb.secret.password);
+        mb.secret.token = token; saveStore();
+        d = await get(token);
+      }
+      const out = [];
+      for(const e of msgArray(d).slice(0, 25)){
+        let full = e;
+        if(!opts.light && e.id && !e.text && !e.body && !e.html){
+          try{ full = Object.assign({}, e, await fetchJSON('https://api.emailsuite.shop/api/v1/messages/' + encodeURIComponent(e.id),
+            {headers:{Authorization:'Bearer ' + token}}, 15000)); }catch(err){ full = e; }
+        }
+        out.push(pickMsg(full));
+      }
+      return out;
+    },
+    async remove(mb, id){
+      const token = mb.secret && mb.secret.token;
+      if(!token) throw new Error('Refresh the inbox first, then delete');
+      await fetchJSON('https://api.emailsuite.shop/api/v1/messages/' + encodeURIComponent(id),
+        {method:'DELETE', headers:{Authorization:'Bearer ' + token}}, 15000);
+    }
+  };
+}
+Providers.emailsuite = emailSuiteAdapter('emailsuite.shop');
+Providers.dropmails = emailSuiteAdapter('dropmails.net');
+Providers.swiftoceans = emailSuiteAdapter('swiftoceans.com');
+
+/* dazou network — private token inbox, 7 days */
+function dazouAdapter(domain){
+  return {
+    name: domain,
+    note: 'Private inbox opened only with its secret token (saved in your browser). Inbox lasts about 7 days, max 200 messages.',
+    async domains(){
+      const list = await cachedDomains('dazou', 'https://dazou.top/api/domains', d => (d && d.domains) || []);
+      if(!list.includes(domain)) throw new Error('Domain not available right now');
+      return [domain];
+    },
+    async create(username, dom){
+      const d = await fetchJSON('https://dazou.top/api/new?domain=' + encodeURIComponent(dom) +
+        '&name=' + encodeURIComponent(username), {}, 15000);
+      if(!d || !d.address || !d.token) throw new Error('Host did not create an inbox — try another username');
+      return {address: d.address, username: d.address.split('@')[0], domain: dom, secret:{token: d.token}};
+    },
+    async list(mb, opts = {}){
+      if(!mb.secret || !mb.secret.token) throw new Error('Saved inbox token missing for this mailbox');
+      const base = 'https://dazou.top/api/inbox/' + encodeURIComponent(mb.secret.token);
+      const d = await fetchJSON(base, {}, 15000);
+      const out = [];
+      for(const e of msgArray(d).slice(0, 25)){
+        let full = e;
+        if(!opts.light && e.id && !e.text && !e.body && !e.html){
+          try{ full = Object.assign({}, e, await fetchJSON(base + '/messages/' + encodeURIComponent(e.id), {}, 15000)); }
+          catch(err){ full = e; }
+        }
+        out.push(pickMsg(full));
+      }
+      return out;
+    },
+    async remove(){ noDelete(); }
+  };
+}
+Providers.dazoutop = dazouAdapter('dazou.top');
+Providers.dazouxyz = dazouAdapter('dazou.xyz');
+
+/* mailtempo.com — public inbox, host says 60-day retention */
+Providers.mailtempo = {
+  name: 'mailtempo.com',
+  note: 'Public inbox — anyone who knows the address can read it, so use a random username. The host says mail is kept for about 60 days.',
+  async domains(){
+    const list = await cachedDomains('mailtempo', 'https://www.mailtempo.com/api/v1/domains',
+      d => ((d && d.domains) || []).map(x => typeof x === 'string' ? x : x.domain));
+    if(!list.includes('mailtempo.com')) throw new Error('Domain not available right now');
+    return ['mailtempo.com'];
+  },
+  async create(username, domain){
+    const existing = await this.list({address: username + '@' + domain, username, domain}, {light:true});
+    return {address: username + '@' + domain, username, domain, secret:{}, existingCount: existing.length};
+  },
+  async list(mb, opts = {}){
+    const base = 'https://www.mailtempo.com/api/v1/inboxes/' + encodeURIComponent(mb.domain) + '/' + encodeURIComponent(mb.username);
+    const d = await fetchJSON(base, {}, 15000);
+    const out = [];
+    for(const e of msgArray(d).slice(0, 25)){
+      let full = e;
+      if(!opts.light && e.id && !e.text && !e.body && !e.html){
+        try{ full = Object.assign({}, e, await fetchJSON(base + '/messages/' + encodeURIComponent(e.id), {}, 15000)); }
+        catch(err){ full = e; }
+      }
+      out.push(pickMsg(full));
+    }
+    return out;
+  },
+  async remove(){ noDelete(); }
+};
+
+/* tempmo.com — random address, public inbox, mail kept ~24h */
+Providers.tempmo = {
+  name: 'tempmo.com', randomOnly: true,
+  note: 'Random address only. Public inbox — anyone who knows the address can read it. Mail is kept for about 24 hours.',
+  async domains(){
+    await fetchJSON('https://tempmo.com/api/health', {}, 12000);
+    return ['tempmo.com'];
+  },
+  async create(username, domain){
+    const d = await fetchJSON('https://tempmo.com/api/address',
+      {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'}, 15000);
+    const address = d && (d.address || (d.addresses && d.addresses[0]));
+    if(!address) throw new Error('Host did not create an address — try again');
+    return {address, username: address.split('@')[0], domain, secret:{}};
+  },
+  async list(mb){
+    const d = await fetchJSON('https://tempmo.com/api/inbox/' + encodeURIComponent(mb.address), {}, 15000);
+    return msgArray(d).map(e => pickMsg(e));
+  },
+  async remove(){ noDelete(); }
+};
+
+/* mailnoxa.com — random address, private token, only ~10 minutes */
+Providers.mailnoxa = {
+  name: 'mailnoxa.com', randomOnly: true,
+  note: 'Random address with a private token (saved in your browser). Very short life: about 10 minutes — use it immediately for one OTP.',
+  async domains(){
+    const list = await cachedDomains('mailnoxa', 'https://api.mailnoxa.com/api/v1/domains',
+      d => ((d && d.domains) || []).map(x => typeof x === 'string' ? x : x.name));
+    if(!list.includes('mailnoxa.com')) throw new Error('Domain not available right now');
+    return ['mailnoxa.com'];
+  },
+  async create(username, domain){
+    const d = await fetchJSON('https://api.mailnoxa.com/api/v1/inboxes',
+      {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'}, 15000);
+    if(!d || !d.address || !d.token || !d.id) throw new Error('Host did not create an inbox — try again');
+    return {address: d.address, username: d.address.split('@')[0], domain, secret:{token: d.token, inboxId: d.id}};
+  },
+  async list(mb){
+    if(!mb.secret || !mb.secret.token || !mb.secret.inboxId) throw new Error('Saved inbox token missing for this mailbox');
+    const d = await fetchJSON('https://api.mailnoxa.com/api/v1/inboxes/' + encodeURIComponent(mb.secret.inboxId) + '/messages',
+      {headers:{Authorization:'Bearer ' + mb.secret.token}}, 15000);
+    return msgArray(d).map(e => pickMsg(e));
+  },
+  async remove(){ noDelete(); }
+};
+
+/* Inbini — random address on a clean domain, private token, 7 days */
+Providers.inbini = {
+  name: 'Inbini', randomOnly: true,
+  note: 'Random address with a private token (saved in your browser), kept for about 7 days. The exact domain is shown in your address after creation.',
+  async domains(){
+    // API answers 401 without a token when it is up; that still proves it is online.
+    try{ await fetchJSON('https://inbini.com/api/v1/inboxes', {}, 12000); }
+    catch(e){ if(!/token|unauthor/i.test(e.message)) throw e; }
+    return ['mail.inbini.com'];
+  },
+  async create(username, domain){
+    const clean = ['mail.inbini.com', 'twoismorethanone.xyz'];
+    for(let i = 0; i < 8; i++){
+      const d = await fetchJSON('https://inbini.com/api/v1/inboxes',
+        {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({expiresIn:'7d'})}, 15000);
+      const inbox = (d && d.data) || d || {};
+      if(inbox.address && inbox.token && clean.includes(inbox.address.split('@')[1])){
+        return {address: inbox.address, username: inbox.address.split('@')[0],
+          domain: inbox.address.split('@')[1], secret:{token: inbox.token, inboxId: inbox.id}};
+      }
+    }
+    throw new Error('Host gave an unsuitable domain — please try again');
+  },
+  async list(mb){
+    if(!mb.secret || !mb.secret.token || !mb.secret.inboxId) throw new Error('Saved inbox token missing for this mailbox');
+    const d = await fetchJSON('https://inbini.com/api/v1/inboxes/' + encodeURIComponent(mb.secret.inboxId) + '/messages',
+      {headers:{Authorization:'Bearer ' + mb.secret.token}}, 15000);
+    return msgArray(d).map(e => pickMsg(e));
+  },
+  async remove(){ noDelete(); }
+};
+
+/* Temp-Mail-Free network domains as their own selectable hosts */
+function tmfDomainAdapter(domain){
+  return {
+    name: domain,
+    note: 'Temp-Mail-Free network host. No password — anyone who knows the address can read its inbox, so use a random username. Messages are cleaned by the host after about 7 days.',
+    async domains(){
+      const list = await cachedDomains('tmf', 'https://temp-mail-free.com/api/domains/',
+        d => (d && d.domains) || []);
+      if(!list.includes(domain)) throw new Error('Domain not available right now');
+      return [domain];
+    },
+    create(username, dom){ return Providers.tmf.create(username, dom); },
+    list(mb, opts){ return Providers.tmf.list(mb, opts); },
+    remove(mb, id){ return Providers.tmf.remove(mb, id); }
+  };
+}
+Providers.cloudpostmail = tmfDomainAdapter('cloudpostmail.xyz');
+Providers.intopwa = tmfDomainAdapter('intopwa.net');
+Providers.trazeco = tmfDomainAdapter('trazeco.com');
+Providers.inbierto = tmfDomainAdapter('inbierto.com');
+Providers.velafi = tmfDomainAdapter('velafi.com');
 
 
 /* ---------- Accounts (local-only auth; storage layer ready for a future backend) ----------
@@ -590,7 +953,7 @@ function migrateGuestMails(user){
   sortMailboxes(data.mailboxes);
   if(!data.activeId && data.mailboxes.length) data.activeId = data.mailboxes[0].id;
   user.data = data;
-  // Guest profile khali kar do taake mails do jagah na rahein (theme guest ka rehne do)
+  // Clear the guest profile so mails do not live in two places (keep guest theme)
   try{ localStorage.setItem(STORE_KEY, JSON.stringify({mailboxes:[], activeId:null, theme:guest.theme, readIds:{}})); }catch(e){}
   return moved;
 }
@@ -620,12 +983,12 @@ function activateProfile(){
 async function signupAccount(name, loginRaw, password, password2, remember, migrate){
   name = String(name || '').trim().slice(0, 40);
   const login = normalizeLogin(loginRaw);
-  if(name.length < 2) throw new Error('Apna naam likho (kam az kam 2 letters).');
-  if(!login) throw new Error('Sahi email ya username likho (username: 3-30 letters/numbers, space nahi).');
-  if(String(password || '').length < 6) throw new Error('Password kam az kam 6 characters ka rakho.');
-  if(password !== password2) throw new Error('Dono password same nahi hain — dobara check karo.');
+  if(name.length < 2) throw new Error('Please enter your name (at least 2 letters).');
+  if(!login) throw new Error('Enter a valid email or username (username: 3-30 letters/numbers, no spaces).');
+  if(String(password || '').length < 6) throw new Error('Password must be at least 6 characters.');
+  if(password !== password2) throw new Error('Passwords do not match — please check again.');
   if(accountsDb.users.some(u => u.login === login))
-    throw new Error('Ye email/username pehle se registered hai — Login karo.');
+    throw new Error('This email/username is already registered — please log in.');
   const salt = randomSalt();
   const user = {id:newId(), name, login, salt,
     hash: await hashPassword(password, salt),
@@ -641,9 +1004,9 @@ async function signupAccount(name, loginRaw, password, password2, remember, migr
 async function loginAccount(loginRaw, password, remember, migrate){
   const login = normalizeLogin(loginRaw);
   const user = accountsDb.users.find(u => u.login === login);
-  if(!user) throw new Error('Ye account nahi mila — pehle Sign up karo, ya email/username check karo.');
+  if(!user) throw new Error('Account not found — sign up first, or check your email/username.');
   const hash = await hashPassword(String(password || ''), user.salt);
-  if(!safeEqual(hash, user.hash)) throw new Error('Password ghalat hai — dobara try karo.');
+  if(!safeEqual(hash, user.hash)) throw new Error('Wrong password — please try again.');
   const moved = migrate ? migrateGuestMails(user) : 0;
   setSession(user.id, remember);
   saveAccounts();
@@ -653,15 +1016,15 @@ async function loginAccount(loginRaw, password, remember, migrate){
 function logoutAccount(){
   setSession(null, false);
   activateProfile();
-  toast('Logout ho gaya — guest mode on hai. Aap ke mails account mein save hain ✓');
+  toast('Logged out — guest mode is on. Your mails stay saved in your account ✓');
 }
 async function changePassword(oldPassword, newPassword, newPassword2){
   const user = currentUser();
-  if(!user) throw new Error('Pehle login karo.');
+  if(!user) throw new Error('Please log in first.');
   const hash = await hashPassword(String(oldPassword || ''), user.salt);
-  if(!safeEqual(hash, user.hash)) throw new Error('Purana password ghalat hai.');
-  if(String(newPassword || '').length < 6) throw new Error('Naya password kam az kam 6 characters ka rakho.');
-  if(newPassword !== newPassword2) throw new Error('Dono naye password same nahi hain.');
+  if(!safeEqual(hash, user.hash)) throw new Error('Current password is wrong.');
+  if(String(newPassword || '').length < 6) throw new Error('New password must be at least 6 characters.');
+  if(newPassword !== newPassword2) throw new Error('New passwords do not match.');
   user.salt = randomSalt();
   user.hash = await hashPassword(newPassword, user.salt);
   saveAccounts();
@@ -688,7 +1051,7 @@ function renderAccount(){
     btnLabel.textContent = user.name;
     badge.textContent = 'LOGIN ✓';
     summary.innerHTML = `<span class="avatar">${esc(initials(user.name, user.login))}</span>
-      <div><b>${esc(user.name)}</b><span>${esc(user.login)} · ${store.mailboxes.length} mail(s) is account mein save</span></div>`;
+      <div><b>${esc(user.name)}</b><span>${esc(user.login)} · ${store.mailboxes.length} mail(s) saved in this account</span></div>`;
     actions.innerHTML = `
       <button class="btn primary small" type="button" data-account-act="manage">⚙ Account settings</button>
       <button class="btn ghost small" type="button" data-account-act="logout">Logout</button>`;
@@ -697,10 +1060,10 @@ function renderAccount(){
     btnLabel.textContent = '👤 Login / Sign up';
     badge.textContent = 'GUEST';
     summary.innerHTML = `<span class="avatar">👤</span>
-      <div><b>Guest mode</b><span>Login karo taake mails aap ke account mein hamesha save rahein.</span></div>`;
+      <div><b>Guest mode</b><span>Log in so your mails stay saved in your account.</span></div>`;
     actions.innerHTML = `
       <button class="btn primary small" type="button" data-account-act="login">Login</button>
-      <button class="btn ghost small" type="button" data-account-act="signup">Sign up — naya account</button>`;
+      <button class="btn ghost small" type="button" data-account-act="signup">Sign up — new account</button>`;
   }
   actions.querySelectorAll('[data-account-act]').forEach(b => {
     b.onclick = () => {
@@ -716,7 +1079,7 @@ function updateMigrateRows(){
   const n = guestMailCount();
   [['loginMigrateRow','loginMigrateText'], ['signupMigrateRow','signupMigrateText']].forEach(([row, text]) => {
     $(row).hidden = !n;
-    if(n) $(text).textContent = `Mere current guest mails (${n}) is account mein move kar do`;
+    if(n) $(text).textContent = `Move my current guest mails (${n}) into this account`;
   });
 }
 function openAuth(tab){
@@ -736,15 +1099,15 @@ function switchAuthTab(tab){
   $('signupForm').hidden = login;
   $('tabLogin').classList.toggle('active', login);
   $('tabSignup').classList.toggle('active', !login);
-  $('authTitle').textContent = login ? '👤 Login' : '👤 Naya account banao';
+  $('authTitle').textContent = login ? '👤 Login' : '👤 Create new account';
 }
 function openAccountModal(){
   const user = currentUser();
   if(!user){ openAuth('login'); return; }
-  $('accountModalMeta').textContent = 'Account isi browser/device mein save hai — doosri device par sync nahi hota.';
+  $('accountModalMeta').textContent = 'This account is saved in this browser/device only — it does not sync to other devices.';
   $('accountProfile').innerHTML = `<span class="avatar">${esc(initials(user.name, user.login))}</span>
     <div><b>${esc(user.name)}</b><span>${esc(user.login)}</span>
-    <span>${store.mailboxes.length} mail(s) save · account bana: ${user.createdAt ? esc(new Date(user.createdAt).toLocaleDateString()) : '—'}</span></div>`;
+    <span>${store.mailboxes.length} mail(s) saved · account created: ${user.createdAt ? esc(new Date(user.createdAt).toLocaleDateString()) : '—'}</span></div>`;
   $('changePasswordMsg').textContent = '';
   $('accountModal').hidden = false;
   document.body.classList.add('modal-open');
@@ -773,62 +1136,86 @@ function renderHostStatus(){
     el.innerHTML = '<span class="pulse-dot off"></span>All hosts offline — retrying soon';
   }
 }
+function onlineProviderIds(){
+  return Object.keys(Providers).filter(id => providerState[id] && providerState[id].online);
+}
 function renderProviderSelect(){
   const sel = $('providerSelect');
   const prev = sel.value;
-  sel.innerHTML = Object.keys(Providers).map(id => {
-    const st = providerState[id];
-    const label = !st ? Providers[id].name + ' — checking…'
-      : Providers[id].name + (st.online ? ` — online (${st.domains.length} domain${st.domains.length > 1 ? 's' : ''})`
-                                         : ' — offline / no domains');
-    return `<option value="${id}" ${st && !st.online ? 'disabled' : ''}>${esc(label)}</option>`;
-  }).join('');
-  const firstOnline = Object.keys(Providers).find(id => providerState[id] && providerState[id].online);
-  sel.value = (prev && providerState[prev] && providerState[prev].online) ? prev : (firstOnline || 'tmf');
+  const online = onlineProviderIds();
+  const checked = Object.keys(Providers).filter(id => providerState[id]).length;
+  if(!online.length){
+    sel.innerHTML = `<option value="">${checked < Object.keys(Providers).length ? 'Checking hosts…' : 'No host online right now'}</option>`;
+  }else{
+    sel.innerHTML = online.map(id =>
+      `<option value="${id}">${esc(Providers[id].name)} — online (${providerState[id].domains.length} domain${providerState[id].domains.length > 1 ? 's' : ''})</option>`).join('');
+    sel.value = online.includes(prev) ? prev : online[0];
+  }
   renderDomains();
   updateCreateEnabled();
   renderHostCards();
 }
 
-/* ---------- Host cards (screenshot-style organized list) ---------- */
+/* ---------- Host cards: online only. Card body = that host's mails, Create = new mail ---------- */
+let mailsFilter = null; // provider id or null = all mails
 function renderHostCards(){
   const grid = $('hostGrid'); if(!grid) return;
   const q = (($('hostSearch') && $('hostSearch').value) || '').trim().toLowerCase();
   const selected = $('providerSelect').value;
-  const ids = Object.keys(Providers).filter(id =>
+  const online = onlineProviderIds();
+  const ids = online.filter(id =>
     !q || Providers[id].name.toLowerCase().includes(q) || id.includes(q));
+  if(!online.length){
+    grid.innerHTML = '<p class="hint host-checking">Checking hosts… only online hosts will be shown here.</p>';
+    return;
+  }
   grid.innerHTML = ids.length ? ids.map(id => {
     const st = providerState[id];
-    const online = !!(st && st.online);
     const accounts = store.mailboxes.filter(m => m.provider === id).length;
-    const status = !st ? 'Checking…' : online ? '● Online · LIVE' : '○ Offline';
-    return `<button type="button" class="host-card ${online ? 'online' : 'offline'} ${id === selected ? 'selected' : ''}"
-      data-host="${id}" aria-pressed="${id === selected}">
-      <span class="host-name">${esc(Providers[id].name)}</span>
-      <span class="host-status-line ${online ? 'on' : 'off'}">${status}</span>
-      <span class="host-accounts">${accounts} Account${accounts === 1 ? '' : 's'}${online && st.domains.length > 1 ? ' · ' + st.domains.length + ' domains' : ''}</span>
-    </button>`;
-  }).join('') : '<p class="hint">Koi host nahi mila — search change karo.</p>';
-  grid.querySelectorAll('.host-card').forEach(card => {
-    card.addEventListener('click', () => {
-      const id = card.dataset.host;
-      const st = providerState[id];
-      if(st && st.online){
-        $('providerSelect').value = id;
-        renderDomains(); renderHostCards();
-        $('createMsg').textContent = '';
-        toast(Providers[id].name + ' select ho gaya ✓ Ab mailbox banao');
-      }else{
-        toast(Providers[id].name + ' offline hai: ' + ((st && st.error) || Providers[id].note));
-      }
+    return `<div class="host-card online ${id === selected ? 'selected' : ''}" data-host="${id}">
+      <button type="button" class="host-card-main" data-host-view="${id}"
+        aria-label="View mails on ${esc(Providers[id].name)}" title="View mails created on this host">
+        <span class="host-name">${esc(Providers[id].name)}</span>
+        <span class="host-status-line on">● Online · LIVE</span>
+        <span class="host-accounts">${accounts} Account${accounts === 1 ? '' : 's'}${st.domains.length > 1 ? ' · ' + st.domains.length + ' domains' : ''}</span>
+        <span class="host-view-hint">View mails ›</span>
+      </button>
+      <button type="button" class="btn primary small host-create" data-host-create="${id}">＋ Create</button>
+    </div>`;
+  }).join('') : '<p class="hint">No online host matches your search.</p>';
+  grid.querySelectorAll('[data-host-view]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      mailsFilter = btn.dataset.hostView;
+      savedRenderSig = '';
+      renderSaved(true);
+      setView('mails');
+    });
+  });
+  grid.querySelectorAll('[data-host-create]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.hostCreate;
+      $('providerSelect').value = id;
+      renderDomains(); renderHostCards();
+      $('createMsg').textContent = '';
+      setView('create');
+      toast(Providers[id].name + ' selected ✓ Now create your mailbox');
+      const u = $('usernameInput');
+      if(u && !u.disabled) u.focus();
     });
   });
 }
 function renderDomains(){
-  const id = $('providerSelect').value || 'tmf';
-  const st = providerState[id];
+  const id = $('providerSelect').value;
+  const st = id ? providerState[id] : null;
   const sel = $('domainSelect');
   const prev = sel.value;
+  const userInput = $('usernameInput');
+  if(!id || !Providers[id]){
+    sel.innerHTML = '<option value="">Checking hosts…</option>';
+    $('providerInfo').innerHTML = '<span class="dot"></span>Checking which hosts are online…';
+    if(userInput) userInput.disabled = true;
+    return;
+  }
   if(!st){
     sel.innerHTML = '<option value="">Checking domains…</option>';
     $('providerInfo').innerHTML = `<span class="dot"></span><b>${esc(Providers[id].name)}</b> — checking if this host is online…`;
@@ -838,9 +1225,17 @@ function renderDomains(){
     ? st.domains.map(d => `<option value="${esc(d)}">@${esc(d)}</option>`).join('')
     : '<option value="">No domain available</option>';
   if(prev && st.domains.includes(prev)) sel.value = prev;
+  const randomOnly = !!Providers[id].randomOnly;
+  if(userInput){
+    userInput.disabled = randomOnly;
+    userInput.placeholder = randomOnly ? 'Random address — username not needed' : 'e.g. muhib123';
+  }
+  const hint = $('usernameHint');
+  if(hint && randomOnly){ hint.hidden = false; hint.textContent = 'This host gives a random address automatically.'; }
+  else if(hint && !userInput.value.trim()) hint.hidden = true;
   $('providerInfo').innerHTML =
     `<span class="dot ${st.online ? 'on' : 'off'}"></span><b>${esc(Providers[id].name)}</b> — ` +
-    (st.online ? 'online now' : 'offline right now' + (st.error ? ' (' + esc(st.error) + ')' : '')) +
+    (st.online ? 'online now' : 'offline right now') +
     `<br>${esc(Providers[id].note)}`;
 }
 function updateCreateEnabled(){
@@ -851,15 +1246,18 @@ function updateCreateEnabled(){
 }
 async function checkProviders(){
   renderProviderSelect(); renderHostStatus();
-  await Promise.all(Object.keys(Providers).map(async id => {
-    try{
-      const domains = await Providers[id].domains();
-      providerState[id] = {online:true, domains};
-    }catch(e){
-      providerState[id] = {online:false, domains:[], error:e.message};
-    }
-    renderProviderSelect(); renderHostStatus(); // progressive update per host
-  }));
+  const ids = Object.keys(Providers);
+  for(let i = 0; i < ids.length; i += 6){
+    await Promise.all(ids.slice(i, i + 6).map(async id => {
+      try{
+        const domains = await Providers[id].domains();
+        providerState[id] = {online:true, domains};
+      }catch(e){
+        providerState[id] = {online:false, domains:[], error:e.message};
+      }
+      renderProviderSelect(); renderHostStatus(); // progressive update per host
+    }));
+  }
 }
 
 /* ---------- Saved mailboxes ---------- */
@@ -872,9 +1270,23 @@ function fmtCreated(mb){
   }catch(e){ return ''; }
 }
 function renderSaved(force){
-  const sig = store.activeId + '|' + store.mailboxes.map(m =>
+  const filterId = (mailsFilter && Providers[mailsFilter]) ? mailsFilter : null;
+  const visible = filterId ? store.mailboxes.filter(m => m.provider === filterId) : store.mailboxes;
+  const sig = store.activeId + '|' + (filterId || 'all') + '|' + store.mailboxes.map(m =>
     [m.id, m.order, m.address, m.label, m.unread, m.provider, m.domain, m.createdAt].join(':')).join('|');
-  $('savedCount').textContent = store.mailboxes.length;
+  $('savedCount').textContent = visible.length;
+  const filterBox = $('mailsFilter');
+  if(filterBox){
+    filterBox.hidden = !filterId;
+    if(filterId){
+      filterBox.innerHTML = `<span class="filter-chip">Showing: <b>${esc(Providers[filterId].name)}</b> mails
+        <button type="button" class="filter-clear" id="filterClearBtn" aria-label="Show all mails">✕</button></span>
+        <button type="button" class="btn ghost small" id="filterAllBtn">All mails</button>`;
+      const clear = () => { mailsFilter = null; savedRenderSig = ''; renderSaved(true); };
+      $('filterClearBtn').onclick = clear;
+      $('filterAllBtn').onclick = clear;
+    }
+  }
   if(typeof renderHostCards === 'function' && $('hostGrid')) renderHostCards();
   if(typeof renderAccount === 'function' && $('accountSummary')) renderAccount();
   const totalUnread = store.mailboxes.reduce((n, m) => n + (m.unread || 0), 0);
@@ -885,29 +1297,39 @@ function renderSaved(force){
   if(!force && sig === savedRenderSig) return; // avoid flicker every poll
   savedRenderSig = sig;
   const box = $('savedList');
-  if(!store.mailboxes.length){
-    box.innerHTML = `<div class="empty"><span class="empty-icon">📬</span>
-      Abhi koi mail nahi bana.<br>Pehla mailbox banao, wo yahan <b>Mail 1</b> ban kar list mein aa jayega.
-      <br><button class="btn primary small empty-create" type="button">＋ Pehla mailbox banao</button></div>`;
+  if(!visible.length){
+    box.innerHTML = filterId
+      ? `<div class="empty"><span class="empty-icon">📬</span>
+          No mails on this host yet.<br>Create your first <b>${esc(Providers[filterId].name)}</b> mailbox.
+          <br><button class="btn primary small empty-create" type="button">＋ Create mail on ${esc(Providers[filterId].name)}</button></div>`
+      : `<div class="empty"><span class="empty-icon">📬</span>
+          No mails created yet.<br>Create your first mailbox and it will appear here as <b>Mail 1</b>.
+          <br><button class="btn primary small empty-create" type="button">＋ Create first mailbox</button></div>`;
     const go = box.querySelector('.empty-create');
-    if(go) go.addEventListener('click', () => setView('create'));
+    if(go) go.addEventListener('click', () => {
+      if(filterId && providerState[filterId] && providerState[filterId].online){
+        $('providerSelect').value = filterId;
+        renderDomains(); renderHostCards();
+      }
+      setView('create');
+    });
     return;
   }
-  // Newest created mail sab se upar, number = creation sequence
-  // (pehla bana = 1 neeche, doosra = 2 us ke upar, teesra = 3 sab se upar…)
-  const newestFirst = store.mailboxes.slice().reverse();
+  // Newest created mail on top, number = creation sequence
+  // (first created = 1 at the bottom, second = 2 above it, third = 3 on top…)
+  const newestFirst = visible.slice().reverse();
   box.innerHTML = newestFirst.map(mb => {
     const num = mb.order || (store.mailboxes.indexOf(mb) + 1);
     return `
     <div class="saved-item mail-item ${mb.id === store.activeId ? 'active' : ''}" data-id="${esc(mb.id)}" data-number="${num}" tabindex="0" role="button"
-         aria-label="Open Mail ${num}: ${esc(mb.address)}" title="Click karo — is mail ka mailbox khulega">
+         aria-label="Open Mail ${num}: ${esc(mb.address)}" title="Click to open this mail's mailbox">
       <span class="mail-number" aria-hidden="true">${num}</span>
       <div class="saved-main">
         <div class="addr">${mb.label ? esc(mb.label) + ' · ' : ''}${esc(mb.address)}</div>
         <div class="meta"><span>Mail ${num}</span><span>${esc(Providers[mb.provider].name)}</span><span>@${esc(mb.domain)}</span>
         ${fmtCreated(mb) ? `<span>${esc(fmtCreated(mb))}</span>` : ''}
         ${mb.unread ? `<span class="new-badge">${mb.unread} new</span>` : ''}
-        ${mb.id === store.activeId ? '<span class="open-tag">Khula hai</span>' : ''}</div>
+        ${mb.id === store.activeId ? '<span class="open-tag">Open</span>' : ''}</div>
       </div>
       <span class="saved-chevron" aria-hidden="true">›</span>
     </div>`;
@@ -937,11 +1359,11 @@ function deleteActiveMailbox(){
   store.activeId = next ? next.id : null;
   clearInboxState();
   saveStore(); renderSaved(true); renderActive();
-  setView('mails'); // wapas sirf Mails list par
+  setView('mails'); // back to the Mails list only
   toast('Mailbox deleted — list renumbered');
 }
 function showMailboxView(){
-  setView('mailbox'); // Mailbox screen: address, copy, QR, OTP, inbox — sab yahan
+  setView('mailbox'); // Mailbox screen: address, copy, QR, OTP, inbox
 }
 function switchMailbox(id){
   if(store.activeId === id){
@@ -955,7 +1377,7 @@ function switchMailbox(id){
   renderSaved(true); renderActive();
   showInboxSkeleton();
   showMailboxView();           // usi mail ka mailbox/inbox foran samne
-  refreshInbox();              // aur mail abhi check karo
+  refreshInbox();              // and check mail right away
 }
 function clearInboxState(){
   refreshSeq++;                // invalidate any in-flight refresh
@@ -969,8 +1391,8 @@ function renderActive(){
   const mb = activeMailbox();
   $('activeAddress').textContent = mb ? mb.address : 'No mailbox yet — create one';
   $('activeMeta').textContent = mb
-    ? 'Mail ' + (mb.order || (store.mailboxes.indexOf(mb) + 1)) + ' · ' + (mb.label ? mb.label + ' · ' : '') + Providers[mb.provider].name + (currentUser() ? ' · ' + currentUser().name + ' ke account mein save' : ' · guest mode mein save — login karo taake account mein save rahe')
-    : 'Create screen se pehle mailbox banao, phir wo yahan khulega.';
+    ? 'Mail ' + (mb.order || (store.mailboxes.indexOf(mb) + 1)) + ' · ' + (mb.label ? mb.label + ' · ' : '') + Providers[mb.provider].name + (currentUser() ? ' · saved in ' + currentUser().name + "'s account" : ' · saved in guest mode — log in to save it in your account')
+    : 'Create a mailbox first, then it will open here.';
   $('copyBtn').disabled = $('qrBtn').disabled = $('refreshBtn').disabled =
     $('renameBtn').disabled = $('deleteMailboxBtn').disabled = !mb;
   $('startCreateBtn').hidden = !!mb;
@@ -1023,11 +1445,20 @@ async function refreshInbox(silent){
     if(seq === refreshSeq) refreshing = false;
   }
 }
+function senderName(from){
+  const s = String(from || 'Unknown sender').trim();
+  const m = s.match(/^"?([^"<]+?)"?\s*</);
+  return (m ? m[1].trim() : s) || 'Unknown sender';
+}
 function renderInbox(){
   const mb = activeMailbox();
   const q = ($('searchInput').value || '').trim().toLowerCase();
   $('searchClear').hidden = !q;
-  const shown = messages.filter(m => !q || (m.from + ' ' + m.subject + ' ' + m.text).toLowerCase().includes(q));
+  let shown = messages.filter(m => !q || (m.from + ' ' + m.subject + ' ' + m.text).toLowerCase().includes(q));
+  // Organized: newest first, but the latest OTP email is pinned on top and highlighted.
+  shown = shown.slice().sort((a, b) => msgTime(b) - msgTime(a));
+  const otpIdx = shown.findIndex(m => extractCodes(m.subject + '\n' + m.text).length);
+  if(otpIdx > 0){ const [otpMail] = shown.splice(otpIdx, 1); shown.unshift(otpMail); }
   const unread = mb ? messages.filter(m => !isRead(mb, m)).length : 0;
   $('unreadBadge').hidden = !unread;
   $('unreadBadge').textContent = unread + ' new';
@@ -1043,14 +1474,21 @@ function renderInbox(){
       : '<div class="empty"><span class="empty-icon">📭</span>No email yet.<br>Use this address for signup, then wait a few seconds —<br>OTP mail will show here automatically.</div>';
     return;
   }
-  $('inboxList').innerHTML = shown.map(m => {
+  $('inboxList').innerHTML = shown.map((m, i) => {
     const codes = extractCodes(m.subject + '\n' + m.text);
-    return `<button class="mail-item ${mb && !isRead(mb, m) ? 'unread' : ''}" data-id="${esc(m.id)}" type="button">
-      <span class="avatar" aria-hidden="true">${esc((m.from || '?').trim().charAt(0).toUpperCase() || '?')}</span>
-      <span class="mail-body"><span class="from">${esc(m.from)}</span>${codes.length ? `<span class="code-chip">${esc(codes[0])}</span>` : ''}
-      <span class="subj" style="display:block">${esc(m.subject)}</span>
-      <span class="prev" style="display:block">${esc((m.text || '').replace(/\s+/g, ' ').slice(0, 140))}</span></span>
-      <span class="when">${esc(formatDate(m.date))}</span>
+    const isOtp = i === 0 && codes.length;
+    const unreadMail = mb && !isRead(mb, m);
+    const snippet = (m.text || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+    return `<button class="mail-item inbox-item ${unreadMail ? 'unread' : ''} ${isOtp ? 'otp-mail' : ''}" data-id="${esc(m.id)}" type="button"
+        aria-label="${unreadMail ? 'Unread. ' : ''}From ${esc(senderName(m.from))}. ${esc(m.subject)}">
+      <span class="avatar" aria-hidden="true">${esc(senderName(m.from).charAt(0).toUpperCase() || '?')}</span>
+      <span class="mail-body">
+        <span class="mail-top"><span class="from">${unreadMail ? '<span class="unread-dot" aria-hidden="true"></span>' : ''}${esc(senderName(m.from))}</span>
+        <span class="when">${esc(formatDate(m.date))}</span></span>
+        <span class="subj">${esc(m.subject)}</span>
+        <span class="prev">${esc(snippet)}</span>
+        ${codes.length ? `<span class="code-row"><span class="code-chip">🔑 OTP ${esc(codes[0])}</span>${isOtp ? '<span class="otp-tag">Latest OTP</span>' : ''}</span>` : ''}
+      </span>
     </button>`;
   }).join('');
   $('inboxList').querySelectorAll('.mail-item').forEach(el =>
@@ -1092,7 +1530,11 @@ function openMessage(id){
   mb.unread = messages.filter(x => !isRead(mb, x)).length;
   saveStore(); renderSaved(); renderInbox();
   $('readerSubject').textContent = m.subject;
-  $('readerMeta').textContent = 'From ' + m.from + (m.date ? ' · ' + formatDate(m.date) : '') + ' · to ' + mb.address;
+  $('readerMeta').innerHTML =
+    '<span><b>From:</b> ' + esc(m.from) + '</span>' +
+    '<span><b>Subject:</b> ' + esc(m.subject) + '</span>' +
+    (m.date ? '<span><b>Date:</b> ' + esc(formatDate(m.date)) + '</span>' : '') +
+    '<span><b>To:</b> ' + esc(mb.address) + '</span>';
   const codes = extractCodes(m.subject + '\n' + m.text);
   const links = extractLinks(m.text + ' ' + stripHtml(m.html));
   $('readerOtp').innerHTML =
@@ -1132,7 +1574,8 @@ async function createMailbox(){
   const providerId = $('providerSelect').value;
   const domain = $('domainSelect').value;
   const msg = $('createMsg');
-  const typed = $('usernameInput').value;
+  const randomOnly = !!(Providers[providerId] && Providers[providerId].randomOnly);
+  const typed = randomOnly ? '' : $('usernameInput').value;
   let username = cleanUsername(typed);
   if(typed.trim() && username.length < 3){
     msg.className = 'msg err';
@@ -1146,7 +1589,7 @@ async function createMailbox(){
     msg.textContent = 'This host is offline right now. Choose an online host.';
     return;
   }
-  const existing = store.mailboxes.find(m => m.provider === providerId &&
+  const existing = randomOnly ? null : store.mailboxes.find(m => m.provider === providerId &&
     m.address === username + '@' + domain);
   if(existing){
     msg.className = 'msg ok';
@@ -1171,7 +1614,7 @@ async function createMailbox(){
     const mb = Object.assign({id: newId(), provider: providerId, label:'', unread:0,
       createdAt: new Date().toISOString()}, created);
     delete mb.existingCount;
-    mb.order = store.mailboxes.length + 1; // new mail = next number, Mails list mein sab se upar
+    mb.order = store.mailboxes.length + 1; // new mail = next number, newest on top of Mails list
     store.mailboxes.push(mb);
     sortMailboxes(store.mailboxes);
     store.activeId = mb.id;
@@ -1220,7 +1663,7 @@ async function checkSavedCounts(){
 
 /* ---------- Backup ---------- */
 function exportBackup(){
-  if(!store.mailboxes.length){ toast('Abhi koi mail nahi bana — export karne ko kuch nahi'); return; }
+  if(!store.mailboxes.length){ toast('No mails created yet — nothing to export'); return; }
   const blob = new Blob([JSON.stringify(
     {app:'muhib-temp-mail', version:4, exportedAt:new Date().toISOString(),
      account: currentUser() ? {name:currentUser().name, login:currentUser().login} : null,
@@ -1249,7 +1692,7 @@ async function importBackup(file){
       incoming.push(mb);
       added++;
     }
-    sortMailboxes(incoming);         // backup ke andar ki tarteeb (order/date)
+    sortMailboxes(incoming);         // order inside the backup (order/date)
     incoming.forEach(mb => { mb.order = store.mailboxes.length + 1; store.mailboxes.push(mb); });
     sortMailboxes(store.mailboxes);
     if(!store.activeId && store.mailboxes.length) store.activeId = store.mailboxes[0].id;
@@ -1260,10 +1703,10 @@ async function importBackup(file){
 }
 
 /* ---------- Separate screens (ALL widths: desktop top tabs + mobile bottom nav) ----------
-   Ek waqt mein sirf ek screen: Create / Mails (sirf list) / Mailbox.
-   JS hidden attribute bhi set karta hai taake purani cached CSS ho tab bhi screens alag rahein. */
+   One screen at a time: Create / Mails (list only) / Mailbox.
+   JS also sets the hidden attribute so screens stay separate even with old cached CSS. */
 function setView(view){
-  if(view === 'inbox') view = 'mailbox';   // purane naam
+  if(view === 'inbox') view = 'mailbox';   // old name
   if(view === 'saved') view = 'mails';
   if(!['create','mails','mailbox'].includes(view)) view = 'create';
   document.body.dataset.view = view;
@@ -1316,6 +1759,7 @@ $('renameBtn').onclick = renameActiveMailbox;
 $('deleteMailboxBtn').onclick = deleteActiveMailbox;
 $('copyBtn').onclick = () => { const mb = activeMailbox(); if(mb) copyText(mb.address, 'Address copied ✓'); };
 $('refreshBtn').onclick = () => refreshInbox();
+if($('inboxRefreshBtn')) $('inboxRefreshBtn').onclick = () => refreshInbox();
 $('qrBtn').onclick = () => {
   const mb = activeMailbox(); if(!mb) return;
   const box = $('qrBox');
@@ -1387,51 +1831,51 @@ $('authModal').addEventListener('click', e => { if(e.target === $('authModal')) 
 $('accountModal').addEventListener('click', e => { if(e.target === $('accountModal')) closeAccountModal(); });
 $('tabLogin').onclick = () => switchAuthTab('login');
 $('tabSignup').onclick = () => switchAuthTab('signup');
-$('guestBtn').onclick = () => { closeAuth(); toast('Guest mode on hai — mails isi browser mein save rahenge'); };
+$('guestBtn').onclick = () => { closeAuth(); toast('Guest mode is on — mails stay saved in this browser'); };
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const msg = $('loginMsg'); msg.className = 'msg'; msg.textContent = 'Login ho raha hai…';
+  const msg = $('loginMsg'); msg.className = 'msg'; msg.textContent = 'Logging in…';
   try{
     const {user, moved} = await loginAccount($('loginId').value, $('loginPassword').value,
       $('loginRemember').checked, $('loginMigrate').checked);
     $('loginPassword').value = '';
     closeAuth();
-    toast('Welcome back, ' + user.name + ' ✓' + (moved ? ' ' + moved + ' guest mail(s) account mein move ho gaye.' : ''));
+    toast('Welcome back, ' + user.name + ' ✓' + (moved ? ' ' + moved + ' guest mail(s) moved into your account.' : ''));
   }catch(err){ msg.className = 'msg err'; msg.textContent = err.message; }
 });
 $('signupForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const msg = $('signupMsg'); msg.className = 'msg'; msg.textContent = 'Account ban raha hai…';
+  const msg = $('signupMsg'); msg.className = 'msg'; msg.textContent = 'Creating your account…';
   try{
     const {user, moved} = await signupAccount($('signupName').value, $('signupId').value,
       $('signupPassword').value, $('signupPassword2').value,
       $('signupRemember').checked, $('signupMigrate').checked);
     $('signupPassword').value = $('signupPassword2').value = '';
     closeAuth();
-    toast('Account ban gaya, ' + user.name + ' ✓ Aap ke mails ab is account mein save rahenge.' +
-      (moved ? ' ' + moved + ' guest mail(s) move ho gaye.' : ''));
+    toast('Account created, ' + user.name + ' ✓ Your mails will now stay saved in this account.' +
+      (moved ? ' ' + moved + ' guest mail(s) moved.' : ''));
   }catch(err){ msg.className = 'msg err'; msg.textContent = err.message; }
 });
 $('changePasswordForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const msg = $('changePasswordMsg'); msg.className = 'msg'; msg.textContent = 'Change ho raha hai…';
+  const msg = $('changePasswordMsg'); msg.className = 'msg'; msg.textContent = 'Changing…';
   try{
     await changePassword($('oldPassword').value, $('newPassword').value, $('newPassword2').value);
     $('oldPassword').value = $('newPassword').value = $('newPassword2').value = '';
-    msg.className = 'msg ok'; msg.textContent = '✓ Password change ho gaya.';
-    toast('Password change ho gaya ✓');
+    msg.className = 'msg ok'; msg.textContent = '✓ Password changed.';
+    toast('Password changed ✓');
   }catch(err){ msg.className = 'msg err'; msg.textContent = err.message; }
 });
 $('logoutBtn').onclick = () => { closeAccountModal(); logoutAccount(); };
 $('accountExportBtn').onclick = exportBackup;
 $('deleteAccountBtn').onclick = () => {
   const user = currentUser(); if(!user) return;
-  if(!confirm('Account "' + user.login + '" delete kar dein?\nIs account ke saare saved mails (' +
-      store.mailboxes.length + ') is browser se delete ho jayenge. Ye wapas nahi aayega.')) return;
-  if(!confirm('Pakka delete karna hai? Pehle backup export kar lena behtar hai.')) return;
+  if(!confirm('Delete account "' + user.login + '"?\nAll saved mails in this account (' +
+      store.mailboxes.length + ') will be deleted from this browser. This cannot be undone.')) return;
+  if(!confirm('Are you sure? Exporting a backup first is safer.')) return;
   closeAccountModal();
   deleteAccount();
-  toast('Account delete ho gaya — guest mode on hai');
+  toast('Account deleted — guest mode is on');
 };
 document.addEventListener('keydown', e => {
   if(e.key !== 'Escape') return;
@@ -1442,7 +1886,8 @@ document.addEventListener('keydown', e => {
 /* Public API (future backend/Firebase/Supabase can replace the storage layer behind these) */
 window.MuhibTempMail = {signupAccount, loginAccount, logoutAccount, changePassword,
   deleteAccount, currentUser, openAuth, openAccountModal,
-  get store(){ return store; }, saveStore, renderSaved, renderActive};
+  get store(){ return store; }, saveStore, renderSaved, renderActive, Providers,
+  get mailsFilter(){ return mailsFilter; }, set mailsFilter(v){ mailsFilter = v; }};
 
 /* ---------- Boot ---------- */
 applyTheme();

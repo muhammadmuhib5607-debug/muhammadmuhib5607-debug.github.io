@@ -7,7 +7,7 @@
 <meta name="description" content="Create a free temporary email address, receive OTP codes instantly, and save your mailboxes in your account in this browser for future use.">
 <meta name="theme-color" content="#0b1020">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Cpath d='M12 20h40v24H12z' fill='white' opacity='.95'/%3E%3Cpath d='M12 20l20 14 20-14' stroke='%236366f1' stroke-width='4' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261222-hosts1">
+<link rel="stylesheet" href="styles.css?v=20261222-hosts20en">
 </head>
 <body data-view="create">
 <div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -45,13 +45,13 @@
       </div>
       <div id="accountSummary" class="account-summary"></div>
       <div class="row wrap" id="accountActions"></div>
-      <p class="sub-head">Backup — doosri device ke liye</p>
+      <p class="sub-head">Backup — for another device</p>
       <div class="row wrap backup-row">
         <button id="exportBtn" class="btn ghost small" type="button">⬇ Export backup</button>
         <label class="btn ghost small file-label" for="importFile">⬆ Import backup</label>
         <input id="importFile" type="file" accept=".json,application/json" hidden>
       </div>
-      <p class="hint account-note">Account aur mails isi browser/device mein hamesha save rehte hain jab tak aap delete na karein ya browser data clear na karein. Ye static website hai, is liye doosri device par sync nahi hota — backup export karke le ja sakte hain.</p>
+      <p class="hint account-note">Your account and mails stay saved in this browser/device until you delete them or clear browser data. This is a static website, so it does not sync to other devices — export a backup to move them.</p>
     </section>
 
     <section class="card create-card" id="createCard" aria-labelledby="createTitle">
@@ -60,7 +60,8 @@
         <span class="chip chip-free">FREE</span>
       </div>
 
-      <p class="sub-head" style="margin-top:0">Hosts — jo Online hai wahi asal chalta hai</p>
+      <p class="sub-head" style="margin-top:0">Hosts — only online hosts are shown</p>
+      <p class="hint host-help">Tap a host to see only that host's mails. Use <b>＋ Create</b> to make a new mail on that host.</p>
       <input id="hostSearch" type="search" placeholder="🔎 Search hosts… (e.g. grabmail)" aria-label="Search hosts">
       <div id="hostGrid" class="host-grid" aria-label="Hosts list"></div>
       <label class="field">Host (provider)
@@ -87,19 +88,20 @@
         <h2 id="savedTitle"><span class="head-icon">📬</span> Mails</h2>
         <span id="savedCount" class="badge">0</span>
       </div>
-      <p class="hint">Sab se naya mail sab se upar hoga, apne number ke sath. Kisi mail par click karo — usi ka mailbox khul jayega, OTP wahan milega.</p>
+      <p class="hint">Newest mail is on top, with its number. Tap any mail to open its mailbox — the OTP will be there.</p>
+      <div id="mailsFilter" class="mails-filter" hidden></div>
       <div id="savedList" class="saved-list"></div>
     </section>
 
     <section class="card small-text" id="goodCard">
       <h2><span class="head-icon">i</span> Good to know</h2>
       <ul>
-        <li>Login karne se aap ke mails aap ke <b>account</b> mein save rehte hain, isi browser/device par, jab tak aap delete na karein.</li>
-        <li>Account doosri device par sync nahi hota (koi server nahi hai) — Mails se backup export karke doosri device par import kar lein.</li>
+        <li>When you log in, your mails stay saved in your <b>account</b> in this browser/device until you delete them.</li>
+        <li>The account does not sync to other devices (there is no server) — export a backup and import it on the other device.</li>
         <li>Messages are kept by the host only for a limited time, so copy important OTPs quickly.</li>
-        <li>Anyone who knows a Temp-Mail-Free address can read its inbox — use a random username and keep it private.</li>
+        <li>Anyone who knows a public-inbox address (for example Temp-Mail-Free, GrabMail network, maildrop.cc) can read it — use a random username and keep it private. Hosts with a private token/key are safer.</li>
         <li>Do not use temp mail for banking or very important accounts.</li>
-        <li>Hosts: Temp-Mail-Free, Guerrilla Mail, and <a href="https://mail.tm" target="_blank" rel="noopener">mail.tm</a> / mail.gw when their domains are available.</li>
+        <li>Many tested hosts are included; only hosts that are online right now are shown. Attribution: <a href="https://mail.tm" target="_blank" rel="noopener">mail.tm</a>.</li>
       </ul>
     </section>
   </aside>
@@ -109,7 +111,7 @@
     <div class="mailbox-bar">
       <button id="backToMailsBtn" class="btn ghost" type="button">← Mails list</button>
       <span class="mailbox-bar-title">📥 Mailbox</span>
-      <button id="goCreateBtn" class="btn ghost" type="button">＋ Naya mail</button>
+      <button id="goCreateBtn" class="btn ghost" type="button">＋ New mail</button>
     </div>
     <div class="card address-card">
       <div class="address-main">
@@ -124,7 +126,7 @@
           <button id="deleteMailboxBtn" class="btn ghost danger-text" type="button" disabled>🗑 Delete</button>
           <span id="pollInfo" class="poll-info" role="status"></span>
         </div>
-        <button id="startCreateBtn" class="btn primary big" type="button" hidden>＋ Pehle mailbox banao (Create mailbox)</button>
+        <button id="startCreateBtn" class="btn primary big" type="button" hidden>＋ Create a mailbox first</button>
       </div>
       <div id="qrBox" class="qr-box" hidden>
         <div id="qrImg" role="img" aria-label="QR code for email address"></div>
@@ -144,8 +146,9 @@
 
     <div class="card inbox-card" id="inboxCard">
       <div class="card-head inbox-head">
-        <h2>📥 Inbox — OTP yahan aayega <span id="unreadBadge" class="badge badge-green" hidden>0 new</span></h2>
-        <div class="inbox-tools">
+        <h2>📥 Inbox — OTP arrives here <span id="unreadBadge" class="badge badge-green" hidden>0 new</span></h2>
+        <div class="inbox-tools" role="toolbar" aria-label="Inbox tools">
+          <button id="inboxRefreshBtn" class="btn ghost small" type="button">↻ Refresh</button>
           <button id="markReadBtn" class="btn ghost small" type="button" hidden>✓ Mark all read</button>
           <div class="search-wrap">
             <input id="searchInput" type="search" placeholder="Search mail…" aria-label="Search mail">
@@ -189,47 +192,47 @@
     <div class="modal-head">
       <div class="modal-title">
         <h3 id="authTitle">👤 My Account</h3>
-        <p class="hint">Login karo taake aap ke mails aap ke account mein hamesha save rahein (isi browser/device par).</p>
+        <p class="hint">Log in so your mails stay saved in your account (in this browser/device).</p>
       </div>
       <button id="authClose" class="icon-btn" type="button" aria-label="Close">✕</button>
     </div>
     <div class="segmented auth-tabs" role="tablist" aria-label="Login or sign up">
       <button id="tabLogin" class="seg active" type="button" role="tab">Login</button>
-      <button id="tabSignup" class="seg" type="button" role="tab">Sign up — naya account</button>
+      <button id="tabSignup" class="seg" type="button" role="tab">Sign up — new account</button>
     </div>
 
     <form id="loginForm" class="auth-form" novalidate>
-      <label class="field">Email ya username
-        <input id="loginId" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e.g. muhib ya muhib@mail.com">
+      <label class="field">Email or username
+        <input id="loginId" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e.g. muhib or muhib@mail.com">
       </label>
       <label class="field">Password
-        <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Apna password likho">
+        <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password">
       </label>
-      <label class="check-row"><input id="loginRemember" type="checkbox" checked> Mujhe login rakho (session save rahe)</label>
+      <label class="check-row"><input id="loginRemember" type="checkbox" checked> Keep me logged in (save session)</label>
       <label class="check-row migrate-row" id="loginMigrateRow" hidden><input id="loginMigrate" type="checkbox" checked> <span id="loginMigrateText"></span></label>
       <p id="loginMsg" class="msg" role="alert"></p>
-      <button class="btn primary big" type="submit">Login karo</button>
-      <button class="btn ghost" type="button" id="guestBtn">Guest mode mein chalao (bina account)</button>
+      <button class="btn primary big" type="submit">Log in</button>
+      <button class="btn ghost" type="button" id="guestBtn">Continue as guest (no account)</button>
     </form>
 
     <form id="signupForm" class="auth-form" hidden novalidate>
-      <label class="field">Aap ka naam
+      <label class="field">Your name
         <input id="signupName" type="text" autocomplete="name" placeholder="e.g. Muhib" maxlength="40">
       </label>
-      <label class="field">Email ya username
-        <input id="signupId" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e.g. muhib ya muhib@mail.com">
+      <label class="field">Email or username
+        <input id="signupId" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e.g. muhib or muhib@mail.com">
       </label>
-      <label class="field">Password <span class="hint">(kam az kam 6 characters)</span>
-        <input id="signupPassword" type="password" autocomplete="new-password" placeholder="Naya password banao">
+      <label class="field">Password <span class="hint">(at least 6 characters)</span>
+        <input id="signupPassword" type="password" autocomplete="new-password" placeholder="Create a new password">
       </label>
-      <label class="field">Password dobara likho
-        <input id="signupPassword2" type="password" autocomplete="new-password" placeholder="Wahi password dobara">
+      <label class="field">Repeat password
+        <input id="signupPassword2" type="password" autocomplete="new-password" placeholder="Enter the same password again">
       </label>
-      <label class="check-row"><input id="signupRemember" type="checkbox" checked> Mujhe login rakho (session save rahe)</label>
+      <label class="check-row"><input id="signupRemember" type="checkbox" checked> Keep me logged in (save session)</label>
       <label class="check-row migrate-row" id="signupMigrateRow" hidden><input id="signupMigrate" type="checkbox" checked> <span id="signupMigrateText"></span></label>
       <p id="signupMsg" class="msg" role="alert"></p>
-      <button class="btn primary big" type="submit">Account banao ✓</button>
-      <p class="hint">Password plain text mein save nahi hota — salted hash save hota hai. Password bhool jao to is local account ko recover nahi kiya ja sakta, is liye yaad rakho.</p>
+      <button class="btn primary big" type="submit">Create account ✓</button>
+      <p class="hint">Your password is never saved as plain text — only a salted hash is stored. If you forget it, this local account cannot be recovered, so keep it safe.</p>
     </form>
   </div>
 </div>
@@ -245,27 +248,27 @@
       <button id="accountClose" class="icon-btn" type="button" aria-label="Close">✕</button>
     </div>
     <div id="accountProfile" class="account-profile"></div>
-    <p class="sub-head">Password change karo</p>
+    <p class="sub-head">Change password</p>
     <form id="changePasswordForm" class="auth-form" novalidate>
-      <label class="field">Purana password
+      <label class="field">Current password
         <input id="oldPassword" type="password" autocomplete="current-password">
       </label>
-      <label class="field">Naya password <span class="hint">(kam az kam 6 characters)</span>
+      <label class="field">New password <span class="hint">(at least 6 characters)</span>
         <input id="newPassword" type="password" autocomplete="new-password">
       </label>
-      <label class="field">Naya password dobara
+      <label class="field">Repeat new password
         <input id="newPassword2" type="password" autocomplete="new-password">
       </label>
       <p id="changePasswordMsg" class="msg" role="alert"></p>
-      <button class="btn primary" type="submit">Password change karo</button>
+      <button class="btn primary" type="submit">Change password</button>
     </form>
     <p class="sub-head">Account actions</p>
     <div class="row wrap">
-      <button id="accountExportBtn" class="btn ghost small" type="button">⬇ Mere mails ka backup</button>
+      <button id="accountExportBtn" class="btn ghost small" type="button">⬇ Backup my mails</button>
       <button id="logoutBtn" class="btn ghost small" type="button">Logout</button>
-      <button id="deleteAccountBtn" class="btn danger small" type="button">🗑 Account delete karo</button>
+      <button id="deleteAccountBtn" class="btn danger small" type="button">🗑 Delete account</button>
     </div>
-    <p class="hint">Account isi browser/device mein save hai. Browser data clear karne se account aur mails delete ho sakte hain — backup export karke mehfooz rakho.</p>
+    <p class="hint">This account is saved in this browser/device. Clearing browser data can delete the account and mails — export a backup to keep them safe.</p>
   </div>
 </div>
 
@@ -273,9 +276,9 @@
 
 <footer>
   Muhib Temp Mail · Made for quick OTP signups · Accounts &amp; addresses saved locally in your browser ·
-  Powered by Temp-Mail-Free, Guerrilla Mail and <a href="https://mail.tm" target="_blank" rel="noopener">mail.tm</a>
+  Many tested temp-mail hosts · only online hosts are shown · <a href="https://mail.tm" target="_blank" rel="noopener">mail.tm</a> attribution
 </footer>
 
-<script src="app.js?v=20261222-hosts1"></script>
+<script src="app.js?v=20261222-hosts20en"></script>
 </body>
 </html>
