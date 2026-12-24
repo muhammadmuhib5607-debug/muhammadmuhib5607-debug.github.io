@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Muhib Live TV — Pakistan & World Live Channels</title>
+<meta name="description" content="Watch Pakistani and world live TV channels free in your browser. News, entertainment, sports, kids, music and movies.">
+<meta name="theme-color" content="#070b16">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%2300c853'/%3E%3Cpath d='M38 28l34 22-34 22z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
+<script src="app.js?v=1" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#" id="brandHome" aria-label="Muhib Live TV home">
+    <span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>
+    <span class="brand-text">Muhib <b>Live TV</b></span>
+  </a>
+  <label class="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
+    <input id="searchInput" type="search" placeholder="Search channels…" autocomplete="off" aria-label="Search channels">
+  </label>
+  <div class="live-count" id="liveCount">Loading…</div>
+</header>
+
+<main>
+  <section class="player-wrap" id="playerWrap">
+    <div class="player-box">
+      <video id="video" playsinline controls preload="none" poster=""></video>
+      <div class="player-overlay" id="playerOverlay">
+        <div class="overlay-logo" id="overlayLogo">▶</div>
+        <h1 id="overlayTitle">Muhib Live TV</h1>
+        <p id="overlayText">Pick a channel below and watch live. Pakistan channels are first.</p>
+        <button class="primary-btn" id="overlayPlay" type="button">Watch Dunya News Live</button>
+      </div>
+      <div class="buffering" id="buffering" hidden><span class="spinner"></span><span id="bufferText">Loading live stream…</span></div>
+      <span class="live-badge" id="liveBadge" hidden><i></i>LIVE</span>
+    </div>
+    <div class="now-bar">
+      <img id="nowLogo" alt="" hidden>
+      <div class="now-meta">
+        <strong id="nowName">No channel selected</strong>
+        <span id="nowSub">Pakistan • World • Free public streams</span>
+      </div>
+      <div class="now-actions">
+        <button id="favBtn" class="icon-btn" type="button" title="Favorite" aria-label="Favorite">♡</button>
+        <button id="retryBtn" class="pill-btn" type="button">Retry</button>
+        <button id="nextStreamBtn" class="pill-btn" type="button">Next stream</button>
+        <button id="fullBtn" class="pill-btn" type="button">Fullscreen</button>
+      </div>
+    </div>
+    <p class="player-note" id="playerNote">Tip: If a channel does not start, tap “Next stream” — some channels are region-locked or offline at times.</p>
+  </section>
+
+  <nav class="tabs" id="tabs" aria-label="Channel filters">
+    <button data-view="pakistan" class="tab active" type="button">🇵🇰 Pakistan</button>
+    <button data-view="favorites" class="tab" type="button">★ Favorites</button>
+    <button data-view="recent" class="tab" type="button">Recent</button>
+    <button data-view="world" class="tab" type="button">🌍 World</button>
+  </nav>
+
+  <div class="filters">
+    <div class="chips" id="catChips" aria-label="Categories"></div>
+    <label class="country-label">Country
+      <select id="countrySelect" aria-label="Country"></select>
+    </label>
+  </div>
+
+  <section class="section-head">
+    <h2 id="gridTitle">Pakistan Live Channels</h2>
+    <span id="gridCount"></span>
+  </section>
+  <section class="grid" id="grid" aria-live="polite"></section>
+  <div class="empty" id="empty" hidden>No channels found. Try another search or category.</div>
+  <button class="load-more" id="loadMore" type="button" hidden>Load more channels</button>
+
+  <footer>
+    <strong>Muhib Live TV</strong>
+    <p>Free public streams listed by the open iptv-org directory. Channels belong to their owners; availability can change and some streams may be region-locked or offline.</p>
+  </footer>
+</main>
+</body>
+</html>
