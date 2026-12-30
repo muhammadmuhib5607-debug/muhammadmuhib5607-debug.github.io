@@ -6,7 +6,8 @@ let current=null,streamIndex=0,hls=null,stallTimer=null,watchTimer=null,lastTime
 let favorites=new Set(JSON.parse(localStorage.getItem('mltv_favs')||'[]'));
 let recent=JSON.parse(localStorage.getItem('mltv_recent')||'[]');
 let goodStream=JSON.parse(localStorage.getItem('mltv_good')||'{}');
-let settings=Object.assign({quality:'auto',buffer:'smooth',autoSwitch:true,badge:false},JSON.parse(localStorage.getItem('mltv_settings')||'{}'));
+let settings=Object.assign({quality:'auto',buffer:'smooth',autoSwitch:true,badge:true},JSON.parse(localStorage.getItem('mltv_settings')||'{}'));
+if(!localStorage.getItem('mltv_dot_v3')){settings.badge=true;localStorage.setItem('mltv_dot_v3','1')}
 const video=$('#video'),grid=$('#grid');
 function save(){localStorage.setItem('mltv_favs',JSON.stringify([...favorites]));localStorage.setItem('mltv_recent',JSON.stringify(recent.slice(0,30)));localStorage.setItem('mltv_good',JSON.stringify(goodStream));localStorage.setItem('mltv_settings',JSON.stringify(settings))}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -64,7 +65,7 @@ function render(){
   $('#empty').hidden=filtered.length>0;
   $('#loadMore').hidden=filtered.length<=shown;
 }
-function setBuffer(on,text){$('#buffering').hidden=!on;if(text)$('#bufferText').textContent=text}
+function setBuffer(on,text){$('#buffering').hidden=true}
 function stopHls(){clearTimeout(stallTimer);clearInterval(watchTimer);if(hls){try{hls.destroy()}catch(e){}hls=null}video.removeAttribute('src');try{video.load()}catch(e){}}
 function play(channel,scroll){
   current=channel;triedStreams=new Set();
@@ -155,10 +156,10 @@ function tryNext(reason){
   $('#playerNote').textContent=reason+' No more streams for this channel.';
 }
 function updateFav(){const on=current&&favorites.has(current.id);$('#favBtn').textContent=on?'♥':'♡';$('#favBtn').classList.toggle('on',!!on)}
-video.addEventListener('playing',()=>{setBuffer(false);clearTimeout(stallTimer);$('#liveBadge').hidden=!settings.badge||!!document.fullscreenElement});
+video.addEventListener('playing',()=>{setBuffer(false);clearTimeout(stallTimer);$('#liveBadge').hidden=!settings.badge});
 video.addEventListener('waiting',()=>setBuffer(true,'Buffering…'));
 document.addEventListener('fullscreenchange',()=>{
-  $('#liveBadge').hidden=!settings.badge||!!document.fullscreenElement;
+  $('#liveBadge').hidden=!settings.badge;
   if(!document.fullscreenElement&&screen.orientation&&screen.orientation.unlock)try{screen.orientation.unlock()}catch(e){}
 });
 
@@ -200,7 +201,7 @@ function applySettingsUI(){
   document.querySelectorAll('#bufferSeg button').forEach(b=>b.classList.toggle('active',b.dataset.b===settings.buffer));
   $('#autoSwitch').checked=!!settings.autoSwitch;
   $('#badgeToggle').checked=!!settings.badge;
-  $('#liveBadge').hidden=!settings.badge||!!document.fullscreenElement;
+  $('#liveBadge').hidden=!settings.badge;
 }
 function openSettings(open){$('#settingsSheet').hidden=!open;$('#sheetBackdrop').hidden=!open;document.body.classList.toggle('sheet-open',open)}
 $('#settingsBtn').onclick=()=>openSettings(true);

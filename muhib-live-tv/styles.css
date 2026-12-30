@@ -91,3 +91,10 @@ body.sheet-open{overflow:hidden}
  .setting.toggle{flex-direction:row;align-items:center}
  .segmented{width:100%}.segmented button{flex:1}
 }
+
+/* v3 clean screen: tiny blinking live dot only, no buffering overlay */
+.buffering{display:none!important}
+.live-badge{display:none!important}
+.live-dot{position:absolute;top:12px;right:12px;width:10px;height:10px;border-radius:50%;background:#ff2d2d;box-shadow:0 0 0 3px rgba(255,45,45,.22),0 0 12px rgba(255,45,45,.8);animation:liveBlink 1.2s ease-in-out infinite;pointer-events:none;z-index:5}
+@keyframes liveBlink{0%,100%{opacity:1}50%{opacity:.25}}
+.player-box:fullscreen .live-dot{display:block}
