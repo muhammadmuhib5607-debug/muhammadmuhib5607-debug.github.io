@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Muhib Live TV — Pakistan & World Live Channels</title>
-<meta name="description" content="Watch Pakistani and world live TV channels free in your browser. News, entertainment, sports, kids, music and movies.">
+<meta name="description" content="Watch Pakistani and world live TV channels free. News, entertainment, sports, kids, music and movies in fast HD.">
 <meta name="theme-color" content="#070b16">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%2300c853'/%3E%3Cpath d='M38 28l34 22-34 22z' fill='white'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=1">
+<link rel="stylesheet" href="styles.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
-<script src="app.js?v=1" defer></script>
+<script src="app.js?v=2" defer></script>
 </head>
 <body>
 <header class="topbar">
@@ -19,22 +19,26 @@
   </a>
   <label class="search">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
-    <input id="searchInput" type="search" placeholder="Search channels…" autocomplete="off" aria-label="Search channels">
+    <input id="searchInput" type="search" placeholder="Search any channel…" autocomplete="off" aria-label="Search channels">
+    <button id="searchClear" type="button" aria-label="Clear search" hidden>✕</button>
   </label>
   <div class="live-count" id="liveCount">Loading…</div>
+  <button id="settingsBtn" class="gear-btn" type="button" aria-label="Settings" title="Settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94a7.5 7.5 0 0 0 0-1.88l2.03-1.58a.49.49 0 0 0 .12-.64l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.5 7.5 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.64l2.03 1.58a7.5 7.5 0 0 0 0 1.88l-2.03 1.58a.49.49 0 0 0-.12.64l1.92 3.32c.14.24.42.34.59.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.1.49 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.64zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg>
+  </button>
 </header>
 
 <main>
   <section class="player-wrap" id="playerWrap">
-    <div class="player-box">
-      <video id="video" playsinline controls preload="none" poster=""></video>
+    <div class="player-box" id="playerBox">
+      <video id="video" playsinline controls preload="none"></video>
       <div class="player-overlay" id="playerOverlay">
-        <div class="overlay-logo" id="overlayLogo">▶</div>
+        <div class="overlay-logo">▶</div>
         <h1 id="overlayTitle">Muhib Live TV</h1>
-        <p id="overlayText">Pick a channel below and watch live. Pakistan channels are first.</p>
+        <p id="overlayText">Pick a channel below and watch live in fast HD. Pakistan channels are first.</p>
         <button class="primary-btn" id="overlayPlay" type="button">Watch Dunya News Live</button>
       </div>
-      <div class="buffering" id="buffering" hidden><span class="spinner"></span><span id="bufferText">Loading live stream…</span></div>
+      <div class="buffering" id="buffering" hidden><span class="spinner"></span><span id="bufferText">Loading…</span></div>
       <span class="live-badge" id="liveBadge" hidden><i></i>LIVE</span>
     </div>
     <div class="now-bar">
@@ -44,20 +48,20 @@
         <span id="nowSub">Pakistan • World • Free public streams</span>
       </div>
       <div class="now-actions">
-        <button id="favBtn" class="icon-btn" type="button" title="Favorite" aria-label="Favorite">♡</button>
-        <button id="retryBtn" class="pill-btn" type="button">Retry</button>
-        <button id="nextStreamBtn" class="pill-btn" type="button">Next stream</button>
-        <button id="fullBtn" class="pill-btn" type="button">Fullscreen</button>
+        <button id="favBtn" class="action-btn" type="button" title="Favorite" aria-label="Favorite">♡</button>
+        <button id="retryBtn" class="action-btn" type="button" title="Retry stream">↻<span>Retry</span></button>
+        <button id="nextStreamBtn" class="action-btn" type="button" title="Try another stream">⇥<span>Next</span></button>
+        <button id="fullBtn" class="action-btn accent" type="button" title="Fullscreen landscape">⛶<span>Full</span></button>
       </div>
     </div>
-    <p class="player-note" id="playerNote">Tip: If a channel does not start, tap “Next stream” — some channels are region-locked or offline at times.</p>
+    <p class="player-note" id="playerNote">Tip: a channel that does not start switches to its next stream automatically.</p>
   </section>
 
   <nav class="tabs" id="tabs" aria-label="Channel filters">
-    <button data-view="pakistan" class="tab active" type="button">🇵🇰 Pakistan</button>
+    <button data-view="pakistan" class="tab active" type="button">Pakistan</button>
     <button data-view="favorites" class="tab" type="button">★ Favorites</button>
     <button data-view="recent" class="tab" type="button">Recent</button>
-    <button data-view="world" class="tab" type="button">🌍 World</button>
+    <button data-view="world" class="tab" type="button">World</button>
   </nav>
 
   <div class="filters">
@@ -73,6 +77,7 @@
   </section>
   <section class="grid" id="grid" aria-live="polite"></section>
   <div class="empty" id="empty" hidden>No channels found. Try another search or category.</div>
+  <div id="sentinel" aria-hidden="true"></div>
   <button class="load-more" id="loadMore" type="button" hidden>Load more channels</button>
 
   <footer>
@@ -80,5 +85,32 @@
     <p>Free public streams listed by the open iptv-org directory. Channels belong to their owners; availability can change and some streams may be region-locked or offline.</p>
   </footer>
 </main>
+
+<div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+<aside class="settings-sheet" id="settingsSheet" hidden aria-label="Settings">
+  <div class="sheet-head"><h2>Settings</h2><button id="settingsClose" class="action-btn" type="button" aria-label="Close settings">✕</button></div>
+  <div class="setting">
+    <div><strong>Quality</strong><span>Auto HD picks the best your internet can hold.</span></div>
+    <div class="segmented" id="qualitySeg">
+      <button data-q="auto" type="button">Auto HD</button>
+      <button data-q="hd" type="button">HD</button>
+      <button data-q="smooth" type="button">Smooth</button>
+    </div>
+  </div>
+  <div class="setting">
+    <div><strong>Buffering</strong><span>Smooth keeps more video ready so it does not stop.</span></div>
+    <div class="segmented" id="bufferSeg">
+      <button data-b="fast" type="button">Fast start</button>
+      <button data-b="smooth" type="button">No-stop</button>
+    </div>
+  </div>
+  <label class="setting toggle"><div><strong>Auto-switch stream</strong><span>If a stream fails, try the next one automatically.</span></div><input type="checkbox" id="autoSwitch"></label>
+  <label class="setting toggle"><div><strong>LIVE badge</strong><span>Small red badge on the player. Never shown in fullscreen.</span></div><input type="checkbox" id="badgeToggle"></label>
+  <div class="setting">
+    <div><strong>History</strong><span>Clear favorites and recently watched.</span></div>
+    <button id="clearHistory" class="action-btn danger" type="button">Clear</button>
+  </div>
+  <p class="sheet-note">Settings save on this device and apply instantly. Website updates reach the app automatically.</p>
+</aside>
 </body>
 </html>

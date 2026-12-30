@@ -55,3 +55,39 @@ footer{margin-top:38px;border-top:1px solid #1c2742;padding-top:20px;color:#8496
  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{min-height:148px;padding:11px}.logo-box{height:62px}
  .country-label{width:100%;justify-content:space-between}select{flex:1;max-width:none}
 }
+
+/* v2 professional settings + clean fullscreen */
+.gear-btn{flex:none;width:44px;height:44px;border-radius:50%;background:#101830;border:1px solid #26335c;display:grid;place-items:center;cursor:pointer}
+.gear-btn svg{width:22px;height:22px;fill:#c7d3f2}
+.gear-btn:hover{border-color:#00c853}.gear-btn:hover svg{fill:#00e676}
+.search button{background:none;border:0;color:#93a4c7;cursor:pointer;padding:6px}
+.action-btn{background:#162243;color:#eef2ff;border:1px solid #2a3a6b;border-radius:999px;padding:10px 14px;cursor:pointer;font-weight:700;min-height:44px;display:inline-flex;gap:6px;align-items:center;justify-content:center}
+.action-btn.accent{background:linear-gradient(135deg,#00c853,#0091ea);border-color:transparent;color:#fff}
+.action-btn.danger{color:#ff8a80;border-color:#5c2a2a}
+#favBtn.on{color:#ff5252;border-color:#ff5252}
+.player-box:fullscreen{border-radius:0;border:0;max-height:none;width:100%;height:100%}
+.player-box:fullscreen video{object-fit:contain}
+.player-box:fullscreen .live-badge,.player-box:fullscreen .player-overlay{display:none!important}
+.player-box:fullscreen .buffering{inset:auto 18px 18px auto}
+#sentinel{height:1px}
+.sheet-backdrop{position:fixed;inset:0;background:rgba(2,5,12,.66);backdrop-filter:blur(3px);z-index:80}
+.settings-sheet{position:fixed;z-index:90;right:14px;top:70px;width:min(430px,calc(100vw - 28px));max-height:calc(100dvh - 90px);overflow:auto;background:#0d152b;border:1px solid #26335c;border-radius:20px;padding:18px;box-shadow:0 28px 70px rgba(0,0,0,.55)}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.sheet-head h2{margin:0;font-size:22px}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 0;border-top:1px solid #1c2742}
+.setting strong{display:block;font-size:15px}
+.setting span{display:block;color:#93a4c7;font-size:12.5px;line-height:1.45;margin-top:3px;max-width:230px}
+.segmented{display:flex;background:#101830;border:1px solid #26335c;border-radius:999px;padding:3px;flex:none}
+.segmented button{background:none;border:0;color:#aebddd;border-radius:999px;padding:8px 11px;font-weight:750;cursor:pointer;font-size:13px;white-space:nowrap}
+.segmented button.active{background:linear-gradient(135deg,#00c853,#0091ea);color:#fff}
+.toggle input{width:50px;height:28px;accent-color:#00c853;flex:none;cursor:pointer}
+.sheet-note{color:#8496bd;font-size:12.5px;line-height:1.55;margin:14px 0 2px}
+body.sheet-open{overflow:hidden}
+@media(max-width:640px){
+ .now-actions button span{display:none}
+ .now-actions .action-btn{padding-inline:10px}
+ .settings-sheet{right:0;left:0;top:auto;bottom:0;width:100%;border-radius:22px 22px 0 0;max-height:86dvh;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+ .setting{align-items:flex-start;flex-direction:column;gap:10px}
+ .setting.toggle{flex-direction:row;align-items:center}
+ .segmented{width:100%}.segmented button{flex:1}
+}
