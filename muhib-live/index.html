@@ -312,6 +312,36 @@ header{gap:8px}
 #stage .topbar,#stage .controls,#stage .chat,#stage .composer,#stage .titlebox{opacity:1!important;pointer-events:auto}
 #stage .chat{pointer-events:none}
 </style>
+<style id="ml-members">
+/* Add Member: host + 3 members, buttons fixed, no zoom */
+#compVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;display:none;z-index:1}
+#stage .topbar,#stage .titlebox,#stage .controls,#stage .chat,#stage .composer,#stage #morePanel{z-index:6}
+#joinReq{position:absolute;left:12px;right:12px;top:calc(118px + env(safe-area-inset-top));z-index:12;display:none;align-items:center;gap:11px;background:rgba(10,12,20,.92);backdrop-filter:blur(12px);border:1px solid rgba(255,209,102,.65);border-radius:20px;padding:12px;color:#fff;box-shadow:0 16px 44px rgba(0,0,0,.55);animation:msgIn .4s cubic-bezier(.2,1.4,.4,1)}
+#joinReq .ava{width:46px;height:46px;border-radius:50%;overflow:hidden;background:var(--grad);display:grid;place-items:center;font-weight:900;font-size:19px;flex:none;border:2px solid #ffd166}
+#joinReq .ava img{width:100%;height:100%;object-fit:cover}
+#joinReq .jrTxt{flex:1;min-width:0}#joinReq .jrTxt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#joinReq .jrTxt small{color:#ffd166;font-weight:700}
+#joinReq button{border-radius:999px;padding:11px 16px;font-weight:850;flex:none;min-height:44px}
+#joinReq .jrAccept{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff}
+#joinReq .jrDecline{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25)}
+#joinBanner{position:absolute;left:50%;transform:translateX(-50%);top:calc(118px + env(safe-area-inset-top));z-index:11;display:none;background:var(--grad);color:#fff;font-weight:900;font-size:16px;padding:14px 24px;border-radius:999px;box-shadow:0 14px 40px rgba(0,0,0,.55);white-space:nowrap;max-width:92vw}
+#shareSheet{position:absolute;inset:0;z-index:14;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55)}
+#shareSheet.on{display:flex}
+.shareCard{width:min(520px,100vw);background:#10121b;border:1px solid var(--line);border-radius:26px 26px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));color:var(--txt);max-height:86dvh;overflow:auto}
+.shareCard h3{margin:0 0 4px;font-size:20px}.shareCard p{margin:0 0 14px;color:var(--mut);font-size:14px}
+.shareOpt{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:18px;padding:15px;margin-top:10px;min-height:64px}
+.shareOpt .sIco{width:46px;height:46px;border-radius:50%;background:var(--grad);display:grid;place-items:center;flex:none}
+.shareOpt .sIco svg{width:23px;height:23px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.shareOpt b{display:block;font-size:16px}.shareOpt small{color:var(--mut)}
+.shareOpt:disabled{opacity:.45}
+.memRow{display:flex;align-items:center;gap:11px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-top:9px}
+.memRow .ava{width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--grad);display:grid;place-items:center;font-weight:900;flex:none}
+.memRow .ava img{width:100%;height:100%;object-fit:cover}
+.memRow b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.memRow button{background:rgba(255,46,77,.16);color:#ff8296;border:1px solid rgba(255,46,77,.4);border-radius:999px;padding:9px 14px;font-weight:800;min-height:40px}
+.shareClose{width:100%;margin-top:14px;background:rgba(255,255,255,.08);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:13px;font-weight:800;min-height:48px}
+#stage.mini #joinReq,#stage.mini #joinBanner,#stage.mini #shareSheet{display:none!important}
+</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is Muhib Live free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Watching live streams is free without an account. Sign in free to comment, like and start your own live stream."}},{"@type":"Question","name":"How do I go live on Muhib Live?","acceptedAnswer":{"@type":"Answer","text":"Sign in, tap the + button, set your title and dashboard, then tap Start Live with your camera or an uploaded video."}},{"@type":"Question","name":"Can I share my Muhib Live stream?","acceptedAnswer":{"@type":"Answer","text":"Yes. Every live has a share link and anyone who opens it lands straight in your live stream."}}]}</script>
 </head><body><noscript><h1>Muhib Live — Free Live Streaming Website</h1><p>Watch live streams, go live with your camera or an uploaded video, enjoy live comments, likes, polls and share your live link. Please enable JavaScript to use Muhib Live.</p></noscript>
 <header>
@@ -331,7 +361,7 @@ header{gap:8px}
  <p>1. Sign in &nbsp;·&nbsp; 2. Tap + and set your dashboard &nbsp;·&nbsp; 3. Start Live — camera or uploaded video, with live comments.</p></div>
  <button class="btn" onclick="openDash()">● Go Live</button></section>
 <section class="hero" style="margin-top:22px;display:block"><h2 style="margin-top:0">Muhib Live — Free Live Streaming</h2>
-<p style="margin-bottom:12px">Muhib Live is a free live streaming website where anyone can watch live streams and go live in seconds. Stream from your front or back camera, or upload a video — a cartoon, a movie or your own recording — and play it live for your viewers. Every live stream gets live comments, likes, hype waves, live polls, shoutouts and a shareable link, so friends can join your live from anywhere in the world.</p>
+<p style="margin-bottom:12px">Muhib Live is a free live streaming website where anyone can watch live streams and go live in seconds. Stream from your front or back camera, or upload a video — a cartoon, a movie or your own recording — and play it live for your viewers. Every live stream gets live comments, likes, hype waves, live polls, shoutouts, add up to 3 members to talk live together, and a shareable link, so friends can join your live from anywhere in the world.</p>
 <h2>Frequently asked questions</h2>
 <p><b>Is Muhib Live free?</b><br>Yes. Watching live streams is free without an account. Sign in free to comment, like and start your own live stream.</p>
 <p><b>How do I go live?</b><br>Sign in, tap the + button, set your title and dashboard, then tap Start Live. You can use your camera or upload a video to stream live.</p>
@@ -398,6 +428,7 @@ header{gap:8px}
 
 <div id="stage">
  <video id="vid" autoplay playsinline></video>
+ <video id="compVid" autoplay playsinline muted></video>
  <div class="topbar">
   <span class="livepill">● LIVE</span><span class="vpill" id="vcount">0 watching</span><span class="vpill" id="liveTimer" style="display:none">00:00</span><span class="vpill" id="likeCount" style="display:none">♥ 0</span><span class="vpill" id="healthPill" style="display:none">Connection…</span>
   <span style="flex:1"></span>
@@ -410,6 +441,9 @@ header{gap:8px}
 <div id="captionBox"></div>
 <div id="shoutBox"></div>
 <div id="pollBox"></div>
+<div id="joinReq"></div>
+<button id="joinBanner" onclick="requestJoin()">🎥 Join this live</button>
+<div id="shareSheet" onclick="if(event.target===this)closeShareSheet()"><div class="shareCard" id="shareCard"></div></div>
 <button id="soundBtn" onclick="enableSound()">🔊 Tap for Sound</button>
 <div class="chat" id="chat"></div>
  <div class="controls" id="controls"></div>
@@ -566,7 +600,7 @@ $('loginBtn').onclick=async()=>{
 const clientId='ml'+Math.random().toString(36).slice(2,10);
 const mq=window.mqtt?mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clientId,keepalive:30}):{on(){},publish(){},subscribe(){},connected:false};
 const rooms=new Map();
-mq.on('connect',()=>{mq.subscribe(['muhiblive/rooms/+','muhiblive/chat/+','muhiblive/like/+','muhiblive/view/+/+','muhiblive/poll/+','muhiblive/vote/+/+','muhiblive/shout/+','muhiblive/caption/+']);const r=new URLSearchParams(location.search).get('live');if(r&&!joinedFromLink){joinedFromLink=true;setTimeout(()=>watch(r),600)}});
+mq.on('connect',()=>{mq.subscribe(['muhiblive/rooms/+','muhiblive/chat/+','muhiblive/like/+','muhiblive/view/+/+','muhiblive/poll/+','muhiblive/vote/+/+','muhiblive/shout/+','muhiblive/caption/+','muhiblive/join/+/+','muhiblive/joinresp/+/+','muhiblive/members/+']);const r=new URLSearchParams(location.search).get('live');if(r&&!joinedFromLink){joinedFromLink=true;setTimeout(()=>watch(r),600)}});
 let joinedFromLink=false;
 mq.on('message',(topic,payload)=>{
  const parts=topic.split('/');
@@ -575,6 +609,7 @@ mq.on('message',(topic,payload)=>{
  if(parts[1]==='like'&&cur&&parts[2]===cur.id){likeTotal++;updateStats();spawnHeart()}
  if(parts[1]==='view'&&hosting&&cur&&parts[2]===cur.id){viewersSeen.set(parts[3],Date.now())}
  if(cur&&parts[2]===cur.id&&window.__mlTrend)__mlTrend(parts,payload.toString());
+ if(cur&&parts[2]===cur.id&&window.__mlMembers)__mlMembers(parts,payload.toString());
 });
 setInterval(()=>{let ch=false;for(const[id,r]of rooms)if(Date.now()-r.ts>45000){rooms.delete(id);ch=true}if(ch)renderRooms()},8000);
 function renderRooms(){
@@ -594,7 +629,8 @@ function closeDash(){$('dash').classList.remove('on');if(!hosting)stopPreview()}
 function setMode(m){mode=m;$('tabCam').classList.toggle('sel',m==='cam');$('tabVid').classList.toggle('sel',m==='vid');$('fileField').style.display=m==='vid'?'block':'none'}
 /* Live session */
 let cur=null,hosting=false,peer=null,stream=null,calls=[],facing='user',viewersSeen=new Map(),timers=[],fileUrl=null;
-function openStage(title,host){$('stage').className='on '+(hosting?'hosting':'viewer');if(typeof pokeUi==='function')setTimeout(pokeUi,50);$('stTitle').textContent=title;$('stHost').textContent=hosting?host:('You are watching '+(host||'Muhib')+' Live');const ts=$('topShareBtn');if(ts)ts.style.display=hosting?'':'none';$('chat').innerHTML='';$('vcount').textContent='0 watching'}
+var broadcastStream=null,isMember=false,myPeerId='',joinState='';
+function openStage(title,host){$('stage').className='on '+(hosting?'hosting':'viewer');const cv=$('compVid');if(cv){cv.style.display='none';cv.srcObject=null}const jb=$('joinBanner');if(jb)jb.style.display='none';closeShareSheet&&closeShareSheet();if(typeof pokeUi==='function')setTimeout(pokeUi,50);$('stTitle').textContent=title;$('stHost').textContent=hosting?host:('You are watching '+(host||'Muhib')+' Live');const ts=$('topShareBtn');if(ts)ts.style.display=hosting?'':'none';$('chat').innerHTML='';$('vcount').textContent='0 watching'}
 function ctl(icon,label,fn){return `<div class="ctl"><button class="icon" onclick="${fn}">${icon}</button><small>${label}</small></div>`}
 const ICON={flip:'<svg viewBox="0 0 24 24"><path d="M4 8a8 8 0 0 1 14-3l2 2M20 16a8 8 0 0 1-14 3l-2-2"/><path d="M20 3v4h-4M4 21v-4h4"/></svg>',
 mic:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
@@ -671,11 +707,12 @@ async function startLive(){
  cur={id,title,host:user.name,cat:$('cat').value,avatar:user.avatar||'',viewers:0,ts:Date.now(),thumb:'',
       desc:$('desc').value.trim(),tags:$('tags').value.trim(),privacy:$('privacy').value,
       comments:$('commentsOn').checked,likes:$('likesOn').checked};
- hosting=true;viewersSeen=new Map();calls=[];likeTotal=0;commentTotal=0;peakViewers=0;liveStartedAt=Date.now();paused=false;
+ hosting=true;viewersSeen=new Map();calls=[];broadcastStream=null;isMember=false;joinState='';if(typeof resetMembers==='function')resetMembers();likeTotal=0;commentTotal=0;peakViewers=0;liveStartedAt=Date.now();paused=false;
  processMicInStream(stream);
  if(typeof Peer==='undefined'){toast('Live connection could not load — check internet and try again');$('startBtn').textContent='● Start Live';$('startBtn').disabled=false;hosting=false;return}
  peer=new Peer('muhiblive-'+id);
- peer.on('connection',conn=>{conn.on('open',()=>{const call=peer.call(conn.peer,stream);calls.push(call);applySenderLimits(call);call.on('close',()=>{calls=calls.filter(c=>c!==call);calls.forEach(applySenderLimits)})})});
+ peer.on('connection',conn=>{conn.on('open',()=>{const call=peer.call(conn.peer,(typeof broadcastFor==='function')?broadcastFor(null):stream);call.__kind='viewer';calls.push(call);applySenderLimits(call);call.on('close',()=>{calls=calls.filter(c=>c!==call);calls.forEach(applySenderLimits)})})});
+ peer.on('call',call=>{if(typeof hostMemberCall==='function')hostMemberCall(call);else try{call.close()}catch(e){}});
  peer.on('error',e=>toast('Live connection: '+e.type));
  $('dash').classList.remove('on');openStage(title,user.name+' · You are live');
  setDp($('stAvatar'));applyFilter();applyMirror();
@@ -690,7 +727,7 @@ async function startLive(){
 function publishRoom(){
  if(!hosting||!cur)return;
  const now=Date.now();for(const[k,t]of viewersSeen)if(now-t>25000)viewersSeen.delete(k);
- cur.viewers=viewersSeen.size;peakViewers=Math.max(peakViewers,cur.viewers);cur.ts=now;$('vcount').textContent=cur.viewers+' watching';updateStats();
+ cur.viewers=viewersSeen.size;cur.members=(typeof memberCount==='function')?memberCount():0;peakViewers=Math.max(peakViewers,cur.viewers);cur.ts=now;$('vcount').textContent=cur.viewers+' watching';updateStats();
  try{const v=$('vid'),c=document.createElement('canvas');c.width=320;c.height=180;c.getContext('2d').drawImage(v,0,0,320,180);cur.thumb=c.toDataURL('image/jpeg',.55)}catch(e){}
  mq.publish('muhiblive/rooms/'+cur.id,JSON.stringify(cur),{retain:true,qos:0});
 }
@@ -762,8 +799,9 @@ async function flipCam(){
    if(!stream.getVideoTracks().includes(res.track))stream.addTrack(res.track);
    facing=res.facing;$('front').checked=facing==='user';syncDashButtons();
    const v=$('vid');v.srcObject=null;v.srcObject=stream;v.muted=true;v.play().catch(()=>{});
+   const sendTrack=(typeof compStream!=='undefined'&&compStream)?compStream.getVideoTracks()[0]:res.track;
    calls.forEach(c=>{const sd=c.peerConnection&&c.peerConnection.getSenders().find(x=>x.track&&x.track.kind==='video');
-     if(sd)sd.replaceTrack(res.track).catch(()=>{})});
+     if(sd&&sendTrack)sd.replaceTrack(sendTrack).catch(()=>{})});
    applyMirror();paintHostControls();
    toast(res.restored?'Same camera is back on — tap Flip again to switch':(facing==='user'?'Front camera':'Back camera'));
   }else if(previewStream&&previewStream.getVideoTracks().length){
@@ -783,7 +821,7 @@ async function toggleMic(){
  if(!a){
    try{const ms=await navigator.mediaDevices.getUserMedia({audio:micConstraints()});
      a=ms.getAudioTracks()[0];a.enabled=true;stream.addTrack(a);processMicInStream(stream);a=stream.getAudioTracks()[0];
-     calls.forEach(c=>{try{c.peerConnection&&c.peerConnection.addTrack(a,stream)}catch(e){}});
+     if(typeof compStream!=='undefined'&&compStream){if(typeof refreshBroadcastTracks==='function')refreshBroadcastTracks()}else calls.forEach(c=>{try{c.peerConnection&&c.peerConnection.addTrack(a,stream)}catch(e){}});
      toast('Mic on');
    }catch(e){toast('Microphone permission is needed for mic')}
  }else{a.enabled=!a.enabled;toast(a.enabled?'Mic on':'Mic off')}
@@ -794,11 +832,11 @@ function watch(id){
  cur=r||{id,title:'Live',host:'',cat:''};hosting=false;
  openStage(cur.title,cur.host);$('stAvatar').innerHTML=cur.avatar?`<img src="${esc(cur.avatar)}" referrerpolicy="no-referrer" onerror="this.remove()">`:esc((cur.host||'M')[0].toUpperCase());if(cur.desc)addMsg({name:cur.host,text:cur.desc});
  $('composer').style.display=cur.comments===false?'none':'flex';paintComposer();
- paintViewerControls();
+ paintViewerControls();if(typeof paintJoinUi==='function')paintJoinUi();
  $('vid').muted=false;$('vid').volume=1;$('vid').src='';
  if(typeof Peer==='undefined')return toast('Live connection could not load — check internet and try again');
  peer=new Peer();
- peer.on('open',()=>{
+ peer.on('open',pid=>{myPeerId=pid;if(typeof paintJoinUi==='function')paintJoinUi();
   const conn=peer.connect('muhiblive-'+id);
   conn.on('error',()=>toast('Could not connect to this live'));
  });
@@ -809,7 +847,7 @@ function watch(id){
    v.muted=false;v.volume=1;
    v.play().then(()=>paintSoundBtn()).catch(()=>{v.muted=true;v.play().catch(()=>{});paintSoundBtn();toast('Tap Tap for Sound to hear the live')})})});
  const vEl=$('vid');vEl.ontimeupdate=()=>{lastFrameAt=Date.now()};
- timers.push(setInterval(()=>{if(!hosting&&cur&&lastFrameAt&&Date.now()-lastFrameAt>9000&&Date.now()-lastReconnect>15000){
+ timers.push(setInterval(()=>{if(!hosting&&!isMember&&joinState!=='pending'&&cur&&lastFrameAt&&Date.now()-lastFrameAt>9000&&Date.now()-lastReconnect>15000){
    lastReconnect=Date.now();toast('Connection slow — reconnecting for smooth video…');const id2=cur.id;leaveStage();watch(id2)}},3000));
  peer.on('error',e=>toast(e.type==='peer-unavailable'?'This live has ended':'Connection: '+e.type));
  const beat=()=>mq.publish('muhiblive/view/'+id+'/'+clientId,'1');
@@ -821,18 +859,22 @@ function sendComment(){if(!requireLogin('comment'))return;const i=$('cinput'),t=
 function like(){if(!requireLogin('like this live'))return;if(cur)mq.publish('muhiblive/like/'+cur.id,'1');spawnHeart()}
 function spawnHeart(){const h=document.createElement('div');h.className='heart';h.textContent='❤️';h.style.right=(14+Math.random()*26)+'px';$('stage').appendChild(h);setTimeout(()=>h.remove(),2500)}
 function shareLive(){
- if(!cur)return;const url=location.href.split('?')[0]+'?live='+cur.id;
+ if(!cur)return;
+ if(hosting&&typeof openShareSheet==='function'){openShareSheet();return}
+ if(typeof doShare==='function'){doShare(false);return}
+ const url=location.href.split('?')[0]+'?live='+cur.id;
  if(navigator.share)navigator.share({title:cur.title+' — Muhib Live',url}).catch(()=>{});
  else navigator.clipboard.writeText(url).then(()=>toast('Live link copied'));
 }
 function toggleMini(){$('stage').classList.toggle('mini')}
 function leaveStage(){
+ if(typeof cleanupMembers==='function')cleanupMembers();
  timers.forEach(clearInterval);timers=[];if(drawTimer){clearInterval(drawTimer);drawTimer=null}window.__micGainNode=null;window.__vidGain=null;window.__mixDest=null;stopDucking();stopCaptions();resetTrend();$('soundBtn').style.display='none';$('healthPill').style.display='none';
  if(hosting&&cur)mq.publish('muhiblive/rooms/'+cur.id,'',{retain:true});
  if(peer)peer.destroy();peer=null;
  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
  const v=$('vid');v.pause();v.srcObject=null;v.removeAttribute('src');
- $('stage').className='';$('vid').className='';cur=null;hosting=false;calls=[];stopPreview();$('liveTimer').style.display='none';$('likeCount').style.display='none';
+ $('stage').className='';$('vid').className='';const cv2=$('compVid');if(cv2){cv2.style.display='none';cv2.srcObject=null}cur=null;hosting=false;calls=[];broadcastStream=null;isMember=false;joinState='';myPeerId='';stopPreview();$('liveTimer').style.display='none';$('likeCount').style.display='none';
 }
 renderRooms();
 </script>
@@ -1053,7 +1095,8 @@ function paintHostControls(){
   hostCtl('<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 4 10c-.7.6-1 1.3-1 2h-6c0-.7-.3-1.4-1-2a6 6 0 0 1 4-10z"/></svg>','Torch','toggleTorch()')+
   hostCtl('<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>','Poll','createPoll()')+
   hostCtl('<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h4M7 15h7M14 12h3"/></svg>',captionsOn?'CC On':'CC Off','toggleCaptions()',!captionsOn)+
-  hostCtl('<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 5V5L8 10H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>','Cheer','playCheer()');
+  hostCtl('<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 5V5L8 10H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>','Cheer','playCheer()')+
+  hostCtl('<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><path d="M16 5.5a3.5 3.5 0 0 1 0 6M18.5 15.3c1.6.7 2.6 2.2 3 4.7"/></svg>','Members '+((typeof memberCount==='function')?memberCount():0)+'/3','openShareSheet()');
 }
 function toggleMore(){$('morePanel').classList.toggle('on');pokeUi()}
 let uiTimer=null;
@@ -1293,8 +1336,10 @@ function enableSound(){const v=$('vid');v.muted=false;v.volume=1;v.play().catch(
 function toggleViewerSound(){const v=$('vid');v.muted=!v.muted;if(!v.muted)v.volume=1;v.play().catch(()=>{});paintSoundBtn();paintViewerControls()}
 function paintViewerControls(){
  if(hosting)return;
+ if(isMember){paintMemberControls();return}
  const v=$('vid');
  $('controls').innerHTML=
+  ((typeof inviteJoin!=='undefined'&&inviteJoin)?ctl('<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><path d="M18 5v6M15 8h6"/></svg>',joinState==='pending'?'Sent':'Join','requestJoin()'):'')+
   (cur&&cur.likes===false?'':ctl(ICON.heart,'Like','like()'))+
   ctl('<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 5V5L8 10H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>',v.muted?'Sound Off':'Sound On','toggleViewerSound()')+
   ctl('<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg>','Share','shareLive()');
@@ -1424,6 +1469,368 @@ window.__mlTrend=function(parts,payload){
  }
  if(kind==='vote'){votes.set(parts[3],+payload);paintPoll()}
 };
+</script>
+<script>
+/* ML Add Member: host + max 3 members live baat karein, viewers sab dekhein.
+   Host sab ki video ek screen (composite) bana kar bhejta hai — member ko apni
+   awaz wapas nahi aati, host ko members ki awaz sunai deti hai. */
+var members=new Map(),pendingReqs=[],acceptedClients=new Set();
+var compCanvas=null,compCtx=null,compStream=null,compRaf=null,compLastDraw=0;
+var audioSrcs=new Map(),audioDests=new Map(),monitorGain=null;
+var memberCall=null,memberStream=null,memberFacing='user',memberFlipping=false,removedByHost=false;
+var roster={count:0,names:[]};
+var inviteJoin=new URLSearchParams(location.search).get('join')==='1';
+function memberCount(){return members.size}
+function resetMembers(){members.clear();pendingReqs=[];acceptedClients.clear();roster={count:0,names:[]};paintJoinReq()}
+/* ---------- Share sheet: Share Live Link / Add Member ---------- */
+function doShare(join){
+ if(!cur)return;
+ const url=location.href.split('?')[0]+'?live='+cur.id+(join?'&join=1':'');
+ const title=join?('Join my live on Muhib Live'):((cur.title||'Live')+' — Muhib Live');
+ if(navigator.share)navigator.share({title,url}).catch(()=>{});
+ else navigator.clipboard.writeText(url).then(()=>toast(join?'Member invite link copied — send it to your member':'Live link copied'));
+ closeShareSheet();
+}
+function openShareSheet(){
+ if(!hosting||!cur)return;
+ const n=members.size,full=n>=3;
+ const rows=[...members.values()].map(m=>`<div class="memRow"><span class="ava">${m.avatar?`<img src="${esc(m.avatar)}" referrerpolicy="no-referrer" onerror="this.remove()">`:esc((m.name||'M')[0].toUpperCase())}</span><b>${esc(m.name)}</b><button onclick="removeMember('${m.clientId}',true)">Remove</button></div>`).join('');
+ $('shareCard').innerHTML=
+  `<h3>Share this live</h3><p>Members added: <b style="color:var(--txt)">${n} / 3</b> — you + up to 3 members can talk live together.</p>
+   <button class="shareOpt" onclick="doShare(false)"><span class="sIco"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg></span><span><b>Share Live Link</b><small>Anyone with the link can watch your live</small></span></button>
+   <button class="shareOpt" ${full?'disabled':''} onclick="doShare(true)"><span class="sIco"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><path d="M18 5v6M15 8h6"/></svg></span><span><b>Add Member ${full?'(Full 3/3)':''}</b><small>${full?'All 3 member seats are full':'Send invite link — member taps Join, you accept, then you talk live together'}</small></span></button>
+   ${rows}
+   <button class="shareClose" onclick="closeShareSheet()">Close</button>`;
+ $('shareSheet').classList.add('on');
+}
+function closeShareSheet(){const sh=$('shareSheet');if(sh)sh.classList.remove('on')}
+/* ---------- Join request (invitee side) ---------- */
+function paintJoinUi(){
+ const b=$('joinBanner');if(!b)return;
+ const show=inviteJoin&&!hosting&&!isMember&&cur&&$('stage').classList.contains('on');
+ b.style.display=show?'block':'none';
+ if(show)b.textContent=joinState==='pending'?'⏳ Request sent — waiting for host…':(roster.count>=3?'Members full (3/3)':'🎥 Join this live');
+}
+function requestJoin(){
+ if(!cur||hosting||isMember)return;
+ if(joinState==='pending')return toast('Request already sent — host will accept');
+ if(roster.count>=3)return toast('Members full — 3/3 seats taken');
+ if(!requireLogin('join this live as a member'))return;
+ if(!peer||!myPeerId)return toast('Connecting… tap Join again in a second');
+ joinState='pending';paintJoinUi();paintViewerControls();
+ mq.publish('muhiblive/join/'+cur.id+'/'+clientId,JSON.stringify({name:user.name,avatar:user.avatar||'',peerId:myPeerId,ts:Date.now()}));
+ toast('Join request sent to host');
+ setTimeout(()=>{if(joinState==='pending'){joinState='';paintJoinUi();paintViewerControls();toast('Host did not answer — tap Join to try again')}},70000);
+}
+async function startMember(){
+ try{
+  await ensureVoiceCtx();
+  const res=await acquireCamTrack('user',null,720);memberFacing=res.facing;
+  memberStream=new MediaStream([res.track]);
+  try{const ms=await navigator.mediaDevices.getUserMedia({audio:micConstraints()});
+   ms.getAudioTracks().forEach(t=>memberStream.addTrack(t))}catch(e){}
+  memberCall=peer.call('muhiblive-'+cur.id,memberStream,{metadata:{member:1,name:user.name,avatar:user.avatar||'',clientId}});
+  if(!memberCall)throw new Error('call');
+  memberCall.on('stream',s=>{
+   isMember=true;joinState='member';removedByHost=false;
+   const v=$('vid');v.srcObject=s;v.muted=false;v.volume=1;
+   v.play().then(()=>paintSoundBtn()).catch(()=>{v.muted=true;v.play().catch(()=>{});paintSoundBtn()});
+   $('stHost').textContent='You are live with '+(cur.host||'the host');
+   paintJoinUi();paintMemberControls();
+   toast('You are live! Talk now — everyone can see you');
+  });
+  memberCall.on('close',()=>{
+   if(!isMember&&joinState!=='member')return;
+   isMember=false;joinState='';
+   if(memberStream){memberStream.getTracks().forEach(t=>t.stop());memberStream=null}
+   memberCall=null;
+   if(removedByHost){removedByHost=false;toast('Host removed you from the live — you are watching now');
+     const id2=cur&&cur.id;leaveStage();if(id2)watch(id2)}
+   else if(cur){toast('Member connection ended');paintJoinUi();paintViewerControls()}
+  });
+  memberCall.on('error',()=>toast('Member connection problem — tap Join again'));
+ }catch(e){
+  joinState='';paintJoinUi();paintViewerControls();
+  toast('Camera/mic permission is needed to join as member');
+ }
+}
+function paintMemberControls(){
+ if(!isMember)return;
+ const micOn=!!(memberStream&&memberStream.getAudioTracks()[0]&&memberStream.getAudioTracks()[0].enabled);
+ $('controls').innerHTML=
+  hostCtl(ICON.flip,memberFacing==='user'?'Back Cam':'Front Cam','memberFlip()')+
+  hostCtl(ICON.mic,micOn?'Mic On':'Mic Off','memberMic()',!micOn)+
+  hostCtl(ICON.heart,'Like','like()')+
+  hostCtl('<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg>','Share','shareLive()')+
+  `<div class="ctl"><button class="icon" style="background:var(--red)" onclick="memberLeave()">${ICON.end}</button><small>Leave</small></div>`;
+}
+async function memberFlip(){
+ if(memberFlipping||!memberStream)return;memberFlipping=true;
+ const target=memberFacing==='user'?'environment':'user';
+ try{
+  const old=memberStream.getVideoTracks()[0];
+  const res=await acquireCamTrack(target,old,720);
+  memberStream.getVideoTracks().forEach(t=>{if(t!==res.track){memberStream.removeTrack(t);try{t.stop()}catch(e){}}});
+  if(!memberStream.getVideoTracks().includes(res.track))memberStream.addTrack(res.track);
+  memberFacing=res.facing;
+  if(memberCall&&memberCall.peerConnection){
+   const sd=memberCall.peerConnection.getSenders().find(x=>x.track&&x.track.kind==='video');
+   if(sd)sd.replaceTrack(res.track).catch(()=>{});
+  }
+  paintMemberControls();
+  toast(res.restored?'Same camera is back on — tap Flip again':(memberFacing==='user'?'Front camera':'Back camera'));
+ }catch(e){toast('Camera could not switch — tap Flip again')}
+ memberFlipping=false;
+}
+function memberMic(){
+ const a=memberStream&&memberStream.getAudioTracks()[0];
+ if(!a)return toast('Mic is not open');
+ a.enabled=!a.enabled;paintMemberControls();toast(a.enabled?'Mic on':'Mic off');
+}
+function memberLeave(){if(confirm('Leave this live?'))leaveStage()}
+/* ---------- Host side: requests + member calls ---------- */
+function paintJoinReq(){
+ const box=$('joinReq');if(!box)return;
+ const r=pendingReqs[0];
+ if(!r||!hosting){box.style.display='none';box.innerHTML='';return}
+ box.style.display='flex';
+ box.innerHTML=`<span class="ava">${r.avatar?`<img src="${esc(r.avatar)}" referrerpolicy="no-referrer" onerror="this.remove()">`:esc((r.name||'M')[0].toUpperCase())}</span>
+  <span class="jrTxt"><b>${esc(r.name)}</b><small>wants to join your live · ${members.size}/3 members</small></span>
+  <button class="jrDecline" onclick="declineReq('${r.clientId}')">Decline</button>
+  <button class="jrAccept" onclick="acceptReq('${r.clientId}')">Accept</button>`;
+}
+function respTo(cid,obj){if(cur)mq.publish('muhiblive/joinresp/'+cur.id+'/'+cid,JSON.stringify(obj))}
+function acceptReq(cid){
+ const i=pendingReqs.findIndex(r=>r.clientId===cid);if(i<0)return;
+ if(members.size>=3){respTo(cid,{full:true});pendingReqs.splice(i,1);paintJoinReq();return toast('Members full — 3/3')}
+ const r=pendingReqs.splice(i,1)[0];
+ acceptedClients.add(cid);
+ respTo(cid,{accept:true});
+ paintJoinReq();
+ toast(r.name+' accepted — their camera is joining…');
+ setTimeout(()=>{if(acceptedClients.has(cid)&&!members.has(cid))acceptedClients.delete(cid)},60000);
+}
+function declineReq(cid){
+ pendingReqs=pendingReqs.filter(r=>r.clientId!==cid);
+ respTo(cid,{decline:true});paintJoinReq();
+}
+function hostMemberCall(call){
+ const md=call.metadata||{};
+ if(!hosting||!md.member||!acceptedClients.has(md.clientId)||members.size>=3){
+  try{call.close()}catch(e){}return;
+ }
+ const m={clientId:md.clientId,name:md.name||'Member',avatar:md.avatar||'',call,stream:null,videoEl:null};
+ members.set(md.clientId,m);
+ buildComposite();
+ call.answer(broadcastFor(md.clientId));
+ call.__kind='member';call.__clientId=md.clientId;
+ calls.push(call);applySenderLimits(call);
+ call.on('stream',s=>{
+  m.stream=s;
+  const ve=document.createElement('video');
+  ve.autoplay=true;ve.playsInline=true;ve.muted=true;ve.srcObject=s;
+  ve.play().catch(()=>{});
+  m.videoEl=ve;
+  refreshBroadcastTracks();publishRoster();paintHostControls();
+  if(!m.announced){m.announced=true;
+   addMsg({name:'Muhib Live',text:m.name+' joined the live 🎥 ('+members.size+'/3 members)'});
+   toast(m.name+' is live with you')}
+ });
+ const gone=()=>{if(members.has(md.clientId))removeMember(md.clientId,false)};
+ call.on('close',gone);call.on('error',gone);
+ publishRoster();paintHostControls();
+}
+function removeMember(cid,byHost){
+ const m=members.get(cid);if(!m)return;
+ members.delete(cid);acceptedClients.delete(cid);
+ if(byHost)respTo(cid,{removed:true});
+ calls=calls.filter(c=>c!==m.call);
+ try{m.call.close()}catch(e){}
+ if(m.videoEl){m.videoEl.srcObject=null;m.videoEl.remove()}
+ disconnectMemberAudio(cid);
+ if(members.size===0)stopComposite();else refreshBroadcastTracks();
+ publishRoster();paintHostControls();paintJoinReq();
+ if($('shareSheet').classList.contains('on'))openShareSheet();
+ addMsg({name:'Muhib Live',text:m.name+' left the live'});
+}
+function publishRoster(){
+ if(!hosting||!cur)return;
+ mq.publish('muhiblive/members/'+cur.id,JSON.stringify({count:members.size,names:[...members.values()].map(m=>m.name)}),{retain:true});
+}
+/* ---------- Composite screen: host + members ek screen ---------- */
+function buildComposite(){
+ if(compStream)return;
+ const q=Math.min(720,+$('qual').value||720);
+ const portrait=window.innerHeight>=window.innerWidth;
+ compCanvas=document.createElement('canvas');
+ compCanvas.width=portrait?Math.round(q*9/16/2)*2:Math.round(q*16/9/2)*2;
+ compCanvas.height=portrait?q:Math.round(q*9/16/2)*2;
+ compCtx=compCanvas.getContext('2d',{alpha:false});
+ compStream=compCanvas.captureStream(30);
+ const cv=$('compVid');cv.srcObject=compStream;cv.muted=true;cv.style.display='block';
+ cv.play().catch(()=>{});
+ drawComposite();
+ refreshBroadcastTracks();
+}
+function stopComposite(){
+ if(compRaf)cancelAnimationFrame(compRaf);compRaf=null;
+ if(compStream)compStream.getTracks().forEach(t=>t.stop());
+ compStream=null;compCanvas=null;compCtx=null;
+ audioDests.forEach(d=>{try{d.disconnect()}catch(e){}});audioDests.clear();
+ const cv=$('compVid');if(cv){cv.style.display='none';cv.srcObject=null}
+ refreshBroadcastTracks();
+}
+function drawTile(el,x,y,w,h,name,isHost,mirror){
+ const c=compCtx;
+ c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
+ c.fillStyle='#11131c';c.fillRect(x,y,w,h);
+ if(el&&el.videoWidth>0){
+  const scale=Math.max(w/el.videoWidth,h/el.videoHeight);
+  const dw=el.videoWidth*scale,dh=el.videoHeight*scale;
+  if(mirror){c.translate(x+w,y);c.scale(-1,1);c.drawImage(el,(w-dw)/2,(h-dh)/2,dw,dh)}
+  else c.drawImage(el,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+ }else{
+  c.fillStyle='rgba(255,255,255,.75)';c.font='700 26px system-ui';c.textAlign='center';
+  c.fillText((name||'M')[0].toUpperCase(),x+w/2,y+h/2);
+ }
+ c.restore();
+ c.strokeStyle='rgba(255,255,255,.22)';c.lineWidth=2;c.strokeRect(x+1,y+1,w-2,h-2);
+ const label=(isHost?'● ':'')+(name||'');
+ c.font='800 17px system-ui';
+ const tw=Math.min(w-20,c.measureText(label).width+22);
+ c.fillStyle='rgba(0,0,0,.55)';
+ c.beginPath();c.roundRect(x+10,y+h-40,tw,28,14);c.fill();
+ c.fillStyle=isHost?'#ffd166':'#fff';c.textAlign='left';
+ c.fillText(label,x+21,y+h-20,tw-18);
+}
+function drawComposite(){
+ if(!compStream||!compCtx)return;
+ compRaf=requestAnimationFrame(drawComposite);
+ const now=performance.now();
+ if(now-compLastDraw<33)return;compLastDraw=now;
+ const W=compCanvas.width,H=compCanvas.height;
+ const tiles=[{el:$('vid'),name:user.name+' (Host)',host:true,
+   mirror:mode==='cam'&&facing==='user'&&$('mirrorOn')&&$('mirrorOn').checked}];
+ members.forEach(m=>tiles.push({el:m.videoEl,name:m.name,host:false,mirror:false}));
+ const n=tiles.length;
+ if(n<=2){const th=H/n;tiles.forEach((t,i)=>drawTile(t.el,0,i*th,W,th,t.name,t.host,t.mirror))}
+ else if(n===3){drawTile(tiles[0].el,0,0,W,H/2,tiles[0].name,true,tiles[0].mirror);
+  drawTile(tiles[1].el,0,H/2,W/2,H/2,tiles[1].name,false,false);
+  drawTile(tiles[2].el,W/2,H/2,W/2,H/2,tiles[2].name,false,false)}
+ else{tiles.slice(0,4).forEach((t,i)=>drawTile(t.el,(i%2)*W/2,Math.floor(i/2)*H/2,W/2,H/2,t.name,t.host,t.mirror))}
+}
+/* ---------- Audio mix: member ko apni awaz wapas nahi ---------- */
+function audioSource(key,track){
+ if(!track)return null;
+ const old=audioSrcs.get(key);
+ if(old&&old.__track===track)return old;
+ if(old){try{old.disconnect()}catch(e){}}
+ try{
+  const src=voiceCtx.createMediaStreamSource(new MediaStream([track]));
+  src.__track=track;audioSrcs.set(key,src);return src;
+ }catch(e){return null}
+}
+function disconnectMemberAudio(cid){
+ const src=audioSrcs.get('m:'+cid);
+ if(src){try{src.disconnect()}catch(e){}audioSrcs.delete('m:'+cid)}
+}
+function mixTrack(excludeCid){
+ if(!voiceCtx)return null;
+ const key=excludeCid||'all';
+ let dest=audioDests.get(key);
+ if(!dest){dest=voiceCtx.createMediaStreamDestination();audioDests.set(key,dest)}
+ const hostTrack=stream&&stream.getAudioTracks()[0];
+ const hs=audioSource('host',hostTrack);
+ if(hs){try{hs.connect(dest)}catch(e){}}
+ members.forEach(m=>{
+  if(m.clientId===excludeCid)return;
+  const t=m.stream&&m.stream.getAudioTracks()[0];
+  const src=audioSource('m:'+m.clientId,t);
+  if(src){
+   try{src.connect(dest)}catch(e){}
+   if(!monitorGain){monitorGain=voiceCtx.createGain();monitorGain.gain.value=.9;monitorGain.connect(voiceCtx.destination)}
+   try{src.connect(monitorGain)}catch(e){}
+  }
+ });
+ return dest.stream.getAudioTracks()[0]||null;
+}
+function broadcastFor(excludeCid){
+ if(compStream){
+  const tracks=[compStream.getVideoTracks()[0]];
+  const at=mixTrack(excludeCid);
+  if(at)tracks.push(at);
+  broadcastStream=new MediaStream(tracks);
+  return broadcastStream;
+ }
+ broadcastStream=stream;
+ return stream;
+}
+function refreshBroadcastTracks(){
+ if(!hosting)return;
+ calls.forEach(call=>{
+  const pc=call.peerConnection;if(!pc)return;
+  const bs=broadcastFor(call.__kind==='member'?call.__clientId:null);
+  if(!bs)return;
+  const vt=bs.getVideoTracks()[0],at=bs.getAudioTracks()[0];
+  pc.getSenders().forEach(sd=>{
+   if(!sd.track)return;
+   const nt=sd.track.kind==='video'?vt:at;
+   if(nt&&sd.track!==nt)sd.replaceTrack(nt).catch(()=>{});
+  });
+  if(at&&!pc.getSenders().some(sd=>sd.track&&sd.track.kind==='audio')){
+   try{pc.addTrack(at,bs)}catch(e){}
+  }
+  applySenderLimits(call);
+ });
+}
+/* ---------- MQTT member messages ---------- */
+window.__mlMembers=function(parts,payload){
+ const kind=parts[1];
+ if(kind==='join'&&hosting){
+  let r;try{r=JSON.parse(payload)}catch(e){return}
+  const cid=parts[3];
+  if(!r||members.has(cid)||pendingReqs.some(x=>x.clientId===cid))return;
+  if(members.size>=3){respTo(cid,{full:true});return}
+  pendingReqs.push({clientId:cid,name:r.name||'Member',avatar:r.avatar||'',peerId:r.peerId,ts:Date.now()});
+  paintJoinReq();
+  try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}
+  toast(r.name+' wants to join your live');
+  setTimeout(()=>{pendingReqs=pendingReqs.filter(x=>x.clientId!==cid);paintJoinReq()},65000);
+ }
+ if(kind==='joinresp'&&parts[3]===clientId&&!hosting){
+  let r;try{r=JSON.parse(payload)}catch(e){return}
+  if(r.accept&&joinState==='pending'){joinState='accepted';toast('Host accepted — camera opening…');startMember()}
+  else if(r.decline){joinState='';paintJoinUi();paintViewerControls();toast('Host declined the join request')}
+  else if(r.full){joinState='';roster.count=3;paintJoinUi();paintViewerControls();toast('Members full — 3/3 seats taken')}
+  else if(r.removed){removedByHost=true;
+   if(isMember||joinState==='member'||joinState==='accepted'){
+    isMember=false;joinState='';
+    if(memberCall){try{memberCall.close()}catch(e){}memberCall=null}
+    if(memberStream){memberStream.getTracks().forEach(t=>t.stop());memberStream=null}
+    removedByHost=false;toast('Host removed you from the live — you are watching now');
+    const id3=cur&&cur.id;leaveStage();if(id3)watch(id3);
+   }}
+ }
+ if(kind==='members'&&!hosting){
+  try{roster=JSON.parse(payload)||{count:0,names:[]}}catch(e){roster={count:0,names:[]}}
+  paintJoinUi();
+ }
+};
+/* ---------- Cleanup ---------- */
+function cleanupMembers(){
+ closeShareSheet();
+ const box=$('joinReq');if(box){box.style.display='none';box.innerHTML=''}
+ const jb=$('joinBanner');if(jb)jb.style.display='none';
+ if(hosting&&cur)mq.publish('muhiblive/members/'+cur.id,'',{retain:true});
+ if(memberCall){try{memberCall.close()}catch(e){}memberCall=null}
+ if(memberStream){memberStream.getTracks().forEach(t=>t.stop());memberStream=null}
+ members.forEach(m=>{try{m.call.close()}catch(e){}if(m.videoEl)m.videoEl.srcObject=null});
+ members.clear();pendingReqs=[];acceptedClients.clear();
+ audioSrcs.forEach(src=>{try{src.disconnect()}catch(e){}});audioSrcs.clear();
+ if(monitorGain){try{monitorGain.disconnect()}catch(e){}monitorGain=null}
+ if(compStream)stopComposite();
+ roster={count:0,names:[]};
+}
 </script>
 </body></html>
 
