@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Muhib Live — Go Live</title>
+<meta name="description" content="Muhib Live — watch live, go live with camera or video, live comments, share your live link.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#07080d;--card:#12141d;--line:#232635;--txt:#f4f5fa;--mut:#9aa0b5;--red:#ff2e4d;--grad:linear-gradient(135deg,#ff2e4d,#ff7a18)}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button{font:inherit;cursor:pointer;border:0}input,select{font:inherit}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:14px 18px;background:rgba(7,8,13,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:21px;letter-spacing:-.5px}
+.logo i{width:34px;height:34px;border-radius:11px;background:var(--grad);display:grid;place-items:center;font-style:normal;color:#fff;box-shadow:0 8px 24px rgba(255,46,77,.45)}
+.logo span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.search{flex:1;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 15px}
+.search input{flex:1;background:none;border:0;outline:0;color:var(--txt);min-width:0}
+.btn{background:var(--grad);color:#fff;font-weight:800;border-radius:999px;padding:10px 18px;box-shadow:0 8px 22px rgba(255,46,77,.35)}
+.ghost{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:9px 15px;font-weight:700}
+main{max-width:1280px;margin:0 auto;padding:20px 18px 110px}
+.hero{border:1px solid var(--line);border-radius:24px;padding:26px;background:radial-gradient(600px 240px at 15% 0%,rgba(255,46,77,.28),transparent),radial-gradient(500px 220px at 90% 0%,rgba(255,122,24,.2),transparent),var(--card);display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap}
+.hero h1{margin:0 0 6px;font-size:clamp(26px,4vw,40px);letter-spacing:-1px}.hero p{margin:0;color:var(--mut)}
+h2{margin:28px 0 14px;font-size:19px;display:flex;align-items:center;gap:9px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--red);animation:blink 1.1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;cursor:pointer;transition:.2s}
+.card:hover{transform:translateY(-3px);border-color:#3a3f57}
+.thumb{aspect-ratio:16/9;background:#000;position:relative}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.badge{position:absolute;top:10px;left:10px;background:var(--red);color:#fff;font-size:11px;font-weight:900;letter-spacing:.6px;padding:4px 9px;border-radius:6px}
+.views{position:absolute;bottom:10px;left:10px;background:rgba(0,0,0,.65);padding:4px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.meta{padding:13px 14px;display:flex;gap:11px}
+.ava{width:38px;height:38px;border-radius:50%;background:var(--grad);display:grid;place-items:center;font-weight:900;flex:none;overflow:hidden}
+.ava img{width:100%;height:100%;object-fit:cover}
+.meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta small{color:var(--mut)}
+.empty{border:1px dashed var(--line);border-radius:18px;padding:42px 20px;text-align:center;color:var(--mut)}
+.plus{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:30;width:64px;height:64px;border-radius:50%;background:var(--grad);color:#fff;font-size:34px;font-weight:300;box-shadow:0 14px 36px rgba(255,46,77,.55);display:grid;place-items:center}
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.7);display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.panel{background:#10121b;border:1px solid var(--line);border-radius:24px 24px 0 0;width:min(560px,100%);max-height:92dvh;overflow:auto;padding:22px}
+@media(min-width:640px){.sheet{align-items:center}.panel{border-radius:24px}}
+.panel h3{margin:0 0 4px;font-size:21px}.panel p{color:var(--mut);margin:0 0 16px;font-size:14px}
+.field{margin:13px 0}.field label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin-bottom:7px}
+.field input,.field select{width:100%;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:13px;padding:12px 14px;outline:0}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tab{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:14px;padding:14px;font-weight:800}
+.tab.sel{border-color:var(--red);background:rgba(255,46,77,.12)}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}
+.switch{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-weight:650}
+.switch input{width:20px;height:20px;accent-color:var(--red)}
+#stage{position:fixed;inset:0;z-index:60;background:#000;display:none}
+#stage.on{display:block}
+#stage.mini{inset:auto;right:14px;bottom:96px;width:min(300px,62vw);aspect-ratio:9/13;border-radius:18px;overflow:hidden;border:1px solid #333;box-shadow:0 18px 50px rgba(0,0,0,.7)}
+#stage video{width:100%;height:100%;object-fit:cover;background:#000}
+.topbar{position:absolute;top:0;left:0;right:0;padding:calc(12px + env(safe-area-inset-top)) 14px 26px;display:flex;align-items:center;gap:10px;background:linear-gradient(rgba(0,0,0,.65),transparent)}
+.livepill{background:var(--red);font-weight:900;font-size:11px;letter-spacing:.7px;padding:5px 9px;border-radius:6px}
+.vpill{background:rgba(0,0,0,.55);padding:5px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.icon{width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;display:grid;place-items:center;flex:none;backdrop-filter:blur(6px)}
+.icon svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.controls{position:absolute;right:12px;bottom:118px;display:flex;flex-direction:column;gap:11px;align-items:center}
+.controls small{font-size:10px;font-weight:700;text-shadow:0 1px 4px #000}
+.ctl{display:flex;flex-direction:column;align-items:center;gap:3px}
+.chat{position:absolute;left:12px;right:74px;bottom:76px;max-height:38dvh;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:7px;mask-image:linear-gradient(transparent,#000 18%)}
+.msg{font-size:14px;text-shadow:0 1px 5px #000;line-height:1.35;word-break:break-word}
+.msg b{color:#ffd9de;margin-right:6px}
+.composer{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:9px}
+.composer input{flex:1;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:12px 16px;outline:0;min-width:0}
+.composer input::placeholder{color:#ddd}
+.send{background:var(--grad);color:#fff;border-radius:50%;width:46px;height:46px;font-size:18px;flex:none}
+#stage.mini .chat,#stage.mini .composer,#stage.mini .controls{display:none}
+.titlebox{position:absolute;left:14px;bottom:132px;max-width:70%}
+.titlebox b{font-size:17px;text-shadow:0 1px 6px #000}.titlebox div{color:#eee;font-size:13px;text-shadow:0 1px 5px #000}
+#stage.mini .titlebox{display:none}
+.heart{position:absolute;right:22px;bottom:150px;font-size:26px;animation:rise 2.4s ease-out forwards;pointer-events:none}
+@keyframes rise{to{transform:translateY(-260px) scale(1.5) rotate(14deg);opacity:0}}
+.loginGate{flex:1;background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:12px 16px;font-weight:800;backdrop-filter:blur(8px)}
+.locked{opacity:.92}
+.toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:90;background:#1b1e2b;border:1px solid var(--line);padding:11px 17px;border-radius:999px;font-weight:700;display:none;max-width:92vw;text-align:center}
+@media(max-width:640px){.search{display:none}.hero{padding:20px}}
+</style>
+<style id="ml-v2-style">
+:root{--radius:26px;--tex:.55;--blur:16px;--glow:.45;--fs:16px;--accent:#ff2e4d;--accent2:#ff7a18}
+body{font-size:var(--fs);background:
+ radial-gradient(900px 520px at 8% -10%,color-mix(in srgb,var(--accent) 34%,transparent),transparent 62%),
+ radial-gradient(820px 500px at 96% 0%,color-mix(in srgb,var(--accent2) 28%,transparent),transparent 60%),
+ radial-gradient(700px 700px at 50% 115%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 65%),var(--bg)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:var(--tex);
+ background-image:radial-gradient(rgba(255,255,255,.16) .7px,transparent .8px),radial-gradient(rgba(255,255,255,.07) .7px,transparent .8px),repeating-linear-gradient(115deg,rgba(255,255,255,.025) 0 1px,transparent 1px 7px);
+ background-size:5px 5px,9px 9px,auto;background-position:0 0,3px 4px,0 0;mix-blend-mode:overlay}
+header,main,.plus{z-index:2}main{position:relative}
+header{background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(var(--blur)) saturate(150%);border-bottom:1px solid color-mix(in srgb,var(--txt) 12%,transparent);border-radius:0 0 var(--radius) var(--radius)}
+.hero,.card,.empty,.panel,.tab,.field input,.field select,.search,.ghost,.btn{border-radius:var(--radius)!important}
+.hero{padding:34px;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 24%,transparent),transparent 45%),linear-gradient(320deg,color-mix(in srgb,var(--accent2) 20%,transparent),transparent 50%),color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(var(--blur));box-shadow:0 24px 70px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.14)}
+.card{background:linear-gradient(160deg,color-mix(in srgb,var(--card) 88%,#fff 5%),var(--card));box-shadow:0 16px 44px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.09)}
+.card:hover{transform:translateY(-4px) scale(1.008);box-shadow:0 24px 60px rgba(0,0,0,.45),0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
+.thumb{border-radius:calc(var(--radius) - 6px) calc(var(--radius) - 6px) 14px 14px;overflow:hidden;margin:6px 6px 0}
+.badge,.livepill{border-radius:999px!important;background:var(--grad);box-shadow:0 8px 24px color-mix(in srgb,var(--accent) calc(var(--glow)*100%),transparent)}
+.logo i{border-radius:calc(var(--radius)*.48)}
+.plus{border-radius:38%!important;box-shadow:0 18px 44px color-mix(in srgb,var(--accent) 58%,transparent),inset 0 1px 0 rgba(255,255,255,.45)}
+.panel{background:linear-gradient(165deg,color-mix(in srgb,var(--card) 92%,#fff 6%),var(--bg));backdrop-filter:blur(var(--blur));box-shadow:0 -24px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.13)}
+#stage.mini{border-radius:var(--radius)}
+.icon{border-radius:38%}
+.presetrow{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.preset{height:52px;border-radius:18px;border:2px solid transparent;color:#fff;font-weight:900;font-size:12px;text-shadow:0 1px 5px #000}
+.preset.sel{border-color:#fff;transform:scale(1.03)}
+input[type=color]{height:48px;padding:5px!important;cursor:pointer}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.setgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.setgrid .field{margin:6px 0}
+.dashtabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:14px 0}
+.dashtabs button{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:999px;padding:10px 6px;font-weight:850}
+.dashtabs button.sel{background:var(--grad);color:#fff;border-color:transparent}
+.smallnote{font-size:12px;color:var(--mut);line-height:1.5}
+@media(max-width:640px){.hero{border-radius:var(--radius)!important}.presetrow{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head><body>
+<header>
+ <div class="logo"><i id="logoMark">▶</i><span id="brandName" style="background:none;color:var(--txt);-webkit-text-fill-color:var(--txt)">Muhib</span><span id="brandAccent">Live</span></div>
+ <div class="search">⌕<input id="q" placeholder="Search live"></div>
+ <button class="ghost" id="customizeBtn" onclick="openSettings()" aria-label="Customize dashboard">🔒 Customize</button><button class="ghost" id="loginBtn">Login with Google</button>
+</header>
+<main>
+ <section class="hero"><div><h1 id="heroTitle">Watch live. Go live.</h1><p id="heroSub">Camera live or upload a video and stream it live — with live comments.</p></div>
+ <button class="btn" id="heroBtn" onclick="openDash()">● Start Live</button></section>
+ <h2><span class="dot"></span>Live now <small style="color:var(--mut);font-weight:600">· most viewers first</small></h2>
+ <div class="grid" id="grid"></div>
+ <div class="empty" id="empty">Abhi koi live nahi chal raha.<br><b style="color:var(--txt)">Neeche + dabao aur pehli live tum start karo.</b></div>
+</main>
+<button class="plus" onclick="openDash()" aria-label="Go live">+</button>
+
+<div class="sheet" id="dash"><div class="panel">
+ <h3>Go Live</h3><p>Apni live set karo, phir Start dabao.</p>
+ <div class="tabs">
+  <button class="tab sel" id="tabCam" onclick="setMode('cam')">📷 Camera Live</button>
+  <button class="tab" id="tabVid" onclick="setMode('vid')">🎬 Video Upload Live</button>
+ </div>
+ <div class="field" id="fileField" style="display:none"><label>Video file (cartoon, movie, koi bhi video — loop par live chalegi)</label>
+ <input type="file" id="file" accept="video/*"></div>
+ <div class="field"><label>Live title</label><input id="title" maxlength="80" placeholder="e.g. Cartoon Live 🔴"></div>
+ <div class="row">
+  <div class="field"><label>Category</label><select id="cat"><option>Entertainment</option><option>Cartoon</option><option>Gaming</option><option>Music</option><option>News</option><option>Sports</option><option>Talk</option></select></div>
+  <div class="field"><label>Quality</label><select id="qual"><option value="720">HD 720p</option><option value="480">Smooth 480p</option><option value="1080">Full HD 1080p</option></select></div>
+ </div>
+ <div class="switch"><span>Microphone</span><input type="checkbox" id="mic" checked></div>
+ <div class="switch"><span>Live comments</span><input type="checkbox" id="commentsOn" checked></div>
+ <div class="switch"><span>Front camera se start</span><input type="checkbox" id="front" checked></div>
+ <div class="row" style="margin-top:18px"><button class="ghost" onclick="closeDash()">Cancel</button>
+ <button class="btn" id="startBtn" onclick="startLive()">● Start Live</button></div>
+</div></div>
+
+<div id="stage">
+ <video id="vid" autoplay playsinline></video>
+ <div class="topbar">
+  <span class="livepill">● LIVE</span><span class="vpill" id="vcount">👁 0</span>
+  <span style="flex:1"></span>
+  <button class="icon" title="Minimize" onclick="toggleMini()"><svg viewBox="0 0 24 24"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/></svg></button>
+  <button class="icon" title="Share" onclick="shareLive()"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg></button>
+  <button class="icon" title="Close" onclick="leaveStage()"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+ </div>
+ <div class="titlebox"><b id="stTitle"></b><div id="stHost"></div></div>
+ <div class="chat" id="chat"></div>
+ <div class="controls" id="controls"></div>
+ <div class="composer" id="composer">
+  <button class="loginGate" id="commentLoginBtn" onclick="loginWithGoogle()" style="display:none">🔒 Comment karne ke liye Login with Google</button>
+  <input id="cinput" maxlength="200" placeholder="Comment likho…" onkeydown="if(event.key==='Enter')sendComment()">
+  <button class="send" id="sendBtn" onclick="sendComment()">➤</button>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $=id=>document.getElementById(id);
+const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3200)};
+let user=JSON.parse(localStorage.getItem('ml_user')||'null')||{name:'Guest',avatar:''};
+/* Login rules (YouTube style): bina login sirf live dekho; comment, like,
+   settings/customize aur go-live sirf Google login ke baad. */
+let loggedIn=false;
+const isLoggedIn=()=>loggedIn&&!!user.email;
+function paintAuth(){
+ $('loginBtn').textContent=isLoggedIn()?('👤 '+user.name.split(' ')[0]):'Login with Google';
+ const cb=$('customizeBtn');if(cb)cb.textContent=isLoggedIn()?'⚙ Customize':'🔒 Customize';
+ const hb=$('heroBtn');if(hb&&!window.__mlCfgBtn)hb.textContent=isLoggedIn()?'● Start Live':'🔒 Login karke Live karo';
+ paintComposer();
+}
+function paintComposer(){
+ const gate=$('commentLoginBtn'),inp=$('cinput'),send=$('sendBtn');
+ if(!gate||!inp||!send)return;
+ const can=isLoggedIn();
+ gate.style.display=can?'none':'block';
+ inp.style.display=can?'block':'none';
+ send.style.display=can?'block':'none';
+}
+function requireLogin(action){
+ if(isLoggedIn())return true;
+ toast('Pehle Login with Google karo — phir '+(action||'ye feature')+' milega. Bina login sirf live dekh sakte ho.');
+ loginWithGoogle();
+ return false;
+}
+async function loginWithGoogle(){
+ if(isLoggedIn())return;
+ const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href.split('#')[0]}});
+ if(error)toast('Google login abhi nahi khula: '+error.message);
+}
+function setAuthUser(u){
+ if(u){loggedIn=true;user={name:(u.user_metadata.full_name||u.email.split('@')[0]),email:u.email,avatar:u.user_metadata.avatar_url||''};localStorage.setItem('ml_user',JSON.stringify(user))}
+ else{loggedIn=false;user={name:'Guest',avatar:''};localStorage.removeItem('ml_user')}
+ paintAuth();
+}
+/* Google login (same Supabase project as Muhib AI) */
+const sb=window.supabase.createClient('https://skxsksgtadvbsbkksjjp.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNreHNrc2d0YWR2YnNia2tzampwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5OTQ3ODMsImV4cCI6MjExMzU3MDc4M30.HPGrhM_Subr49tPbOSRCQ1BZGbsi8hMdhxzyPrnRtrY');
+function paintUser(){paintAuth()}
+sb.auth.getSession().then(({data})=>setAuthUser(data.session&&data.session.user));
+sb.auth.onAuthStateChange((_e,session)=>setAuthUser(session&&session.user));
+paintAuth();
+$('loginBtn').onclick=async()=>{
+ if(isLoggedIn()){if(confirm('Logout karna hai?')){await sb.auth.signOut();setAuthUser(null);toast('Logout ho gaya — ab sirf live dekh sakte ho')}return}
+ loginWithGoogle();
+};
+/* Presence + comments over public MQTT */
+const clientId='ml'+Math.random().toString(36).slice(2,10);
+const mq=mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clientId,keepalive:30});
+const rooms=new Map();
+mq.on('connect',()=>{mq.subscribe('muhiblive/rooms/+');const r=new URLSearchParams(location.search).get('live');if(r&&!joinedFromLink){joinedFromLink=true;setTimeout(()=>watch(r),600)}});
+let joinedFromLink=false;
+mq.on('message',(topic,payload)=>{
+ const parts=topic.split('/');
+ if(parts[1]==='rooms'){try{const r=JSON.parse(payload.toString());if(r&&r.id&&Date.now()-r.ts<45000)rooms.set(r.id,r);else rooms.delete(parts[2])}catch(e){rooms.delete(parts[2])}renderRooms()}
+ if(parts[1]==='chat'&&cur&&parts[2]===cur.id){try{addMsg(JSON.parse(payload.toString()))}catch(e){}}
+ if(parts[1]==='like'&&cur&&parts[2]===cur.id)spawnHeart();
+ if(parts[1]==='view'&&hosting&&parts[2]===cur.id){viewersSeen.set(parts[3],Date.now())}
+});
+setInterval(()=>{let ch=false;for(const[id,r]of rooms)if(Date.now()-r.ts>45000){rooms.delete(id);ch=true}if(ch)renderRooms()},8000);
+function renderRooms(){
+ const q=$('q').value.toLowerCase();
+ const list=[...rooms.values()].filter(r=>(r.title+r.host+r.cat).toLowerCase().includes(q)).sort((a,b)=>b.viewers-a.viewers);
+ $('empty').style.display=list.length?'none':'block';
+ $('grid').innerHTML=list.map(r=>`<div class="card" onclick="watch('${r.id}')">
+  <div class="thumb">${r.thumb?`<img src="${r.thumb}">`:''}<span class="badge">● LIVE</span><span class="views">👁 ${r.viewers} watching</span></div>
+  <div class="meta"><div class="ava">${r.avatar?`<img src="${r.avatar}">`:esc(r.host[0]||'M')}</div>
+  <div style="min-width:0"><b>${esc(r.title)}</b><small>${esc(r.host)} · ${esc(r.cat)}</small></div></div></div>`).join('');
+}
+$('q').oninput=renderRooms;
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Dashboard */
+let mode='cam';
+function openDash(){if(!requireLogin('live start karna'))return;$('dash').classList.add('on')}
+function closeDash(){$('dash').classList.remove('on')}
+function setMode(m){mode=m;$('tabCam').classList.toggle('sel',m==='cam');$('tabVid').classList.toggle('sel',m==='vid');$('fileField').style.display=m==='vid'?'block':'none'}
+/* Live session */
+let cur=null,hosting=false,peer=null,stream=null,calls=[],facing='user',viewersSeen=new Map(),timers=[],fileUrl=null;
+function openStage(title,host){$('stage').className='on';$('stTitle').textContent=title;$('stHost').textContent=host;$('chat').innerHTML='';$('vcount').textContent='👁 0'}
+function ctl(icon,label,fn){return `<div class="ctl"><button class="icon" onclick="${fn}">${icon}</button><small>${label}</small></div>`}
+const ICON={flip:'<svg viewBox="0 0 24 24"><path d="M4 8a8 8 0 0 1 14-3l2 2M20 16a8 8 0 0 1-14 3l-2-2"/><path d="M20 3v4h-4M4 21v-4h4"/></svg>',
+mic:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+heart:'<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg>',
+end:'<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>'};
+async function startLive(){
+ if(!requireLogin('live start karna'))return;
+ const title=$('title').value.trim()||(user.name+' is live');
+ $('startBtn').textContent='Starting…';$('startBtn').disabled=true;
+ try{
+  if(mode==='vid'){
+   const f=$('file').files[0];if(!f)throw new Error('Pehle video file choose karo');
+   fileUrl=URL.createObjectURL(f);
+   const v=$('vid');v.srcObject=null;v.src=fileUrl;v.loop=true;v.muted=false;await v.play();
+   stream=v.captureStream?v.captureStream():v.mozCaptureStream();
+  }else{
+   facing=$('front').checked?'user':'environment';
+   const h=+$('qual').value;
+   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,height:{ideal:h}},audio:$('mic').checked});
+   const v=$('vid');v.src='';v.srcObject=stream;v.muted=true;await v.play();
+  }
+ }catch(e){toast(e.message||'Camera nahi khula — permission do');$('startBtn').textContent='● Start Live';$('startBtn').disabled=false;return}
+ const id=Math.random().toString(36).slice(2,9);
+ cur={id,title,host:user.name,cat:$('cat').value,avatar:user.avatar||'',viewers:0,ts:Date.now(),thumb:''};
+ hosting=true;viewersSeen=new Map();calls=[];
+ peer=new Peer('muhiblive-'+id);
+ peer.on('connection',conn=>{conn.on('open',()=>{const call=peer.call(conn.peer,stream);calls.push(call)})});
+ peer.on('error',e=>toast('Live connection: '+e.type));
+ closeDash();openStage(title,user.name+' · tum live ho');
+ $('composer').style.display=$('commentsOn').checked?'flex':'none';paintComposer();
+ $('controls').innerHTML=ctl(ICON.flip,'Flip','flipCam()')+ctl(ICON.mic,'Mic','toggleMic()')+ctl(ICON.heart,'Like','like()')+
+  `<div class="ctl"><button class="icon" style="background:var(--red)" onclick="leaveStage()">${ICON.end}</button><small>End</small></div>`;
+ publishRoom();timers.push(setInterval(publishRoom,12000));
+ addMsg({name:'Muhib Live',text:'Tum live ho! Share button se link bhejo, log dekh sakenge.'});
+ $('startBtn').textContent='● Start Live';$('startBtn').disabled=false;
+}
+function publishRoom(){
+ if(!hosting||!cur)return;
+ const now=Date.now();for(const[k,t]of viewersSeen)if(now-t>25000)viewersSeen.delete(k);
+ cur.viewers=viewersSeen.size;cur.ts=now;$('vcount').textContent='👁 '+cur.viewers;
+ try{const v=$('vid'),c=document.createElement('canvas');c.width=320;c.height=180;c.getContext('2d').drawImage(v,0,0,320,180);cur.thumb=c.toDataURL('image/jpeg',.55)}catch(e){}
+ mq.publish('muhiblive/rooms/'+cur.id,JSON.stringify(cur),{retain:true,qos:0});
+}
+async function flipCam(){
+ if(mode!=='cam')return toast('Flip sirf camera live mein hai');
+ facing=facing==='user'?'environment':'user';
+ try{const ns=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});
+  const track=ns.getVideoTracks()[0];
+  stream.getVideoTracks().forEach(t=>{stream.removeTrack(t);t.stop()});stream.addTrack(track);
+  calls.forEach(c=>{const s=c.peerConnection&&c.peerConnection.getSenders().find(s=>s.track&&s.track.kind==='video');if(s)s.replaceTrack(track)});
+ }catch(e){toast('Doosra camera nahi khula')}
+}
+function toggleMic(){const a=stream&&stream.getAudioTracks()[0];if(a){a.enabled=!a.enabled;toast(a.enabled?'Mic on':'Mic off')}else toast('Mic nahi hai')}
+function watch(id){
+ const r=rooms.get(id);
+ cur=r||{id,title:'Live',host:'',cat:''};hosting=false;
+ openStage(cur.title,cur.host);
+ $('composer').style.display='flex';paintComposer();
+ $('controls').innerHTML=ctl(ICON.heart,'Like','like()');
+ $('vid').muted=false;$('vid').src='';
+ peer=new Peer();
+ peer.on('open',()=>{
+  const conn=peer.connect('muhiblive-'+id);
+  conn.on('error',()=>toast('Live se connect nahi hua'));
+ });
+ peer.on('call',call=>{call.answer();call.on('stream',s=>{const v=$('vid');v.srcObject=s;v.play().catch(()=>{v.muted=true;v.play()})})});
+ peer.on('error',e=>toast(e.type==='peer-unavailable'?'Ye live khatam ho chuki hai':'Connection: '+e.type));
+ const beat=()=>mq.publish('muhiblive/view/'+id+'/'+clientId,'1');
+ beat();timers.push(setInterval(beat,10000));
+ timers.push(setInterval(()=>{const r2=rooms.get(id);if(r2)$('vcount').textContent='👁 '+r2.viewers},4000));
+}
+function addMsg(m){const d=document.createElement('div');d.className='msg';d.innerHTML='<b>'+esc(m.name)+'</b>'+esc(m.text);const c=$('chat');c.appendChild(d);while(c.children.length>40)c.firstChild.remove()}
+function sendComment(){if(!requireLogin('comment karna'))return;const i=$('cinput'),t=i.value.trim();if(!t||!cur)return;i.value='';mq.publish('muhiblive/chat/'+cur.id,JSON.stringify({name:user.name,text:t}))}
+function like(){if(!requireLogin('like karna'))return;if(cur)mq.publish('muhiblive/like/'+cur.id,'1');spawnHeart()}
+function spawnHeart(){const h=document.createElement('div');h.className='heart';h.textContent='❤️';h.style.right=(14+Math.random()*26)+'px';$('stage').appendChild(h);setTimeout(()=>h.remove(),2500)}
+function shareLive(){
+ if(!cur)return;const url=location.href.split('?')[0]+'?live='+cur.id;
+ if(navigator.share)navigator.share({title:cur.title+' — Muhib Live',url}).catch(()=>{});
+ else navigator.clipboard.writeText(url).then(()=>toast('Live link copy ho gaya: '+url));
+}
+function toggleMini(){$('stage').classList.toggle('mini')}
+function leaveStage(){
+ timers.forEach(clearInterval);timers=[];
+ if(hosting&&cur)mq.publish('muhiblive/rooms/'+cur.id,'',{retain:true});
+ if(peer)peer.destroy();peer=null;
+ if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
+ const v=$('vid');v.pause();v.srcObject=null;v.removeAttribute('src');
+ $('stage').className='';cur=null;hosting=false;calls=[];
+}
+renderRooms();
+</script>
+<!-- ML_CUSTOMIZE_V2 -->
+<div class="sheet" id="settings"><div class="panel">
+ <h3>Dashboard — Customize</h3><p>Har cheez editable hai. Change karte hi live apply hoga aur is device par save rahega.</p>
+ <div class="dashtabs"><button class="sel" onclick="setTab(this,'tabTheme')">🎨 Theme</button><button onclick="setTab(this,'tabText')">✏️ Text</button><button onclick="setTab(this,'tabProfile')">👤 Profile</button></div>
+
+ <div id="tabTheme">
+  <div class="field"><label>Premium color presets</label><div class="presetrow" id="presets"></div></div>
+  <div class="setgrid">
+   <div class="field"><label>Accent color 1</label><input type="color" id="cAccent"></div>
+   <div class="field"><label>Accent color 2</label><input type="color" id="cAccent2"></div>
+   <div class="field"><label>Background</label><input type="color" id="cBg"></div>
+   <div class="field"><label>Card color</label><input type="color" id="cCard"></div>
+   <div class="field"><label>Text color</label><input type="color" id="cTxt"></div>
+   <div class="field"><label>Border / line</label><input type="color" id="cLine"></div>
+  </div>
+  <div class="field"><label>Curved corners — <span id="vRadius"></span>px</label><input type="range" id="rRadius" min="8" max="42" step="1"></div>
+  <div class="field"><label>Premium texture — <span id="vTex"></span>%</label><input type="range" id="rTex" min="0" max="100" step="1"></div>
+  <div class="field"><label>Glass blur — <span id="vBlur"></span>px</label><input type="range" id="rBlur" min="0" max="30" step="1"></div>
+  <div class="field"><label>Glow — <span id="vGlow"></span>%</label><input type="range" id="rGlow" min="0" max="100" step="1"></div>
+  <div class="field"><label>Font size — <span id="vFs"></span>px</label><input type="range" id="rFs" min="13" max="20" step="1"></div>
+ </div>
+
+ <div id="tabText" style="display:none">
+  <div class="setgrid">
+   <div class="field"><label>Brand name</label><input id="tBrand" maxlength="24"></div>
+   <div class="field"><label>Brand accent word</label><input id="tBrand2" maxlength="24"></div>
+   <div class="field"><label>Logo symbol</label><input id="tLogo" maxlength="3"></div>
+   <div class="field"><label>Start button text</label><input id="tBtn" maxlength="32"></div>
+  </div>
+  <div class="field"><label>Hero heading</label><input id="tHero" maxlength="70"></div>
+  <div class="field"><label>Hero subtitle</label><input id="tSub" maxlength="140"></div>
+  <div class="field"><label>Search placeholder</label><input id="tSearch" maxlength="50"></div>
+  <div class="field"><label>Default live title</label><input id="tDefTitle" maxlength="80"></div>
+  <div class="setgrid">
+   <div class="field"><label>Default category</label><select id="tDefCat"><option>Entertainment</option><option>Cartoon</option><option>Gaming</option><option>Music</option><option>News</option><option>Sports</option><option>Talk</option></select></div>
+   <div class="field"><label>Default quality</label><select id="tDefQual"><option value="720">HD 720p</option><option value="480">Smooth 480p</option><option value="1080">Full HD 1080p</option></select></div>
+  </div>
+ </div>
+
+ <div id="tabProfile" style="display:none">
+  <div class="field"><label>Display name (live host name)</label><input id="pName" maxlength="40"></div>
+  <div class="field"><label>Profile photo URL (optional)</label><input id="pAvatar" placeholder="https://..."></div>
+  <div class="switch"><span>Microphone default ON</span><input type="checkbox" id="pMic"></div>
+  <div class="switch"><span>Comments default ON</span><input type="checkbox" id="pComments"></div>
+  <div class="switch"><span>Front camera default</span><input type="checkbox" id="pFront"></div>
+  <p class="smallnote">Note: Ye customization is device/browser mein save hoti hai. Google login wala naam login ke baad profile se aata hai.</p>
+ </div>
+
+ <div class="row" style="margin-top:18px"><button class="ghost" onclick="resetSettings()">Reset default</button><button class="btn" onclick="closeSettings()">Done ✓</button></div>
+</div></div>
+<script>
+const ML_PRESETS=[
+ {n:'Sunset Red',a:'#ff2e4d',b:'#ff7a18',bg:'#07080d',card:'#12141d',txt:'#f4f5fa',line:'#232635'},
+ {n:'Royal Gold',a:'#d4af37',b:'#ff8a00',bg:'#0b0903',card:'#171208',txt:'#fff8e6',line:'#3a2d12'},
+ {n:'Ocean',a:'#00c2ff',b:'#0066ff',bg:'#030b14',card:'#081827',txt:'#eef9ff',line:'#12344d'},
+ {n:'Emerald',a:'#00d084',b:'#00a8a8',bg:'#03110b',card:'#071d14',txt:'#ecfff5',line:'#123d2a'},
+ {n:'Purple VIP',a:'#a855f7',b:'#ec4899',bg:'#0d0618',card:'#180d2b',txt:'#faf5ff',line:'#352052'},
+ {n:'Clean Light',a:'#e11d48',b:'#f97316',bg:'#f4f5f8',card:'#ffffff',txt:'#141722',line:'#dde1ea'},
+ {n:'Sky Light',a:'#0284c7',b:'#06b6d4',bg:'#eef7fc',card:'#ffffff',txt:'#0c2436',line:'#cfe5f2'},
+ {n:'Mono Pro',a:'#f5f5f5',b:'#8a8a8a',bg:'#050505',card:'#141414',txt:'#ffffff',line:'#2b2b2b'}];
+const ML_DEF={preset:0,a:'#ff2e4d',b:'#ff7a18',bg:'#07080d',card:'#12141d',txt:'#f4f5fa',line:'#232635',radius:26,tex:55,blur:16,glow:45,fs:16,brand:'Muhib',brand2:'Live',logo:'▶',btn:'● Start Live',hero:'Watch live. Go live.',sub:'Camera live or upload a video and stream it live — with live comments.',search:'Search live',defTitle:'',defCat:'Entertainment',defQual:'720',mic:true,comments:true,front:true};
+let cfg={...ML_DEF,...JSON.parse(localStorage.getItem('ml_cfg')||'{}')};
+function saveCfg(){localStorage.setItem('ml_cfg',JSON.stringify(cfg))}
+function applyCfg(){
+ const r=document.documentElement.style;
+ r.setProperty('--accent',cfg.a);r.setProperty('--accent2',cfg.b);r.setProperty('--red',cfg.a);
+ r.setProperty('--grad',`linear-gradient(135deg,${cfg.a},${cfg.b})`);
+ r.setProperty('--bg',cfg.bg);r.setProperty('--card',cfg.card);r.setProperty('--txt',cfg.txt);r.setProperty('--line',cfg.line);
+ r.setProperty('--mut',cfg.txt+'99');r.setProperty('--radius',cfg.radius+'px');r.setProperty('--tex',cfg.tex/100);
+ r.setProperty('--blur',cfg.blur+'px');r.setProperty('--glow',cfg.glow/100);r.setProperty('--fs',cfg.fs+'px');
+ $('brandName').textContent=cfg.brand;$('brandAccent').textContent=cfg.brand2;$('logoMark').textContent=cfg.logo;
+ $('heroTitle').textContent=cfg.hero;$('heroSub').textContent=cfg.sub;$('heroBtn').textContent=isLoggedIn()?cfg.btn:'🔒 Login karke Live karo';
+ $('q').placeholder=cfg.search;document.title=cfg.brand+' '+cfg.brand2+' — Go Live';
+ if(cfg.defTitle&&!$('title').value)$('title').value=cfg.defTitle;
+ $('cat').value=cfg.defCat;$('qual').value=cfg.defQual;
+ $('mic').checked=cfg.mic;$('commentsOn').checked=cfg.comments;$('front').checked=cfg.front;
+ paintSettings();
+}
+function paintSettings(){
+ const map={cAccent:'a',cAccent2:'b',cBg:'bg',cCard:'card',cTxt:'txt',cLine:'line'};
+ for(const id in map)if($(id))$(id).value=cfg[map[id]];
+ const ranges={rRadius:['radius','vRadius'],rTex:['tex','vTex'],rBlur:['blur','vBlur'],rGlow:['glow','vGlow'],rFs:['fs','vFs']};
+ for(const id in ranges){if($(id)){$(id).value=cfg[ranges[id][0]];$(ranges[id][1]).textContent=cfg[ranges[id][0]]}}
+ const texts={tBrand:'brand',tBrand2:'brand2',tLogo:'logo',tBtn:'btn',tHero:'hero',tSub:'sub',tSearch:'search',tDefTitle:'defTitle',tDefCat:'defCat',tDefQual:'defQual'};
+ for(const id in texts)if($(id)&&document.activeElement!==$(id))$(id).value=cfg[texts[id]];
+ if($('pName')&&document.activeElement!==$('pName'))$('pName').value=user.name||'';
+ if($('pAvatar')&&document.activeElement!==$('pAvatar'))$('pAvatar').value=user.avatar||'';
+ if($('pMic')){$('pMic').checked=cfg.mic;$('pComments').checked=cfg.comments;$('pFront').checked=cfg.front}
+ document.querySelectorAll('.preset').forEach((el,i)=>el.classList.toggle('sel',i===cfg.preset));
+}
+function openSettings(){if(!requireLogin('settings / customize'))return;$('settings').classList.add('on');paintSettings()}
+function closeSettings(){$('settings').classList.remove('on');toast('Settings save ho gayi ✓')}
+function setTab(btn,id){['tabTheme','tabText','tabProfile'].forEach(x=>$(x).style.display=x===id?'block':'none');btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b===btn))}
+function resetSettings(){cfg={...ML_DEF};saveCfg();applyCfg();toast('Default theme wapas aa gaya')}
+$('presets').innerHTML=ML_PRESETS.map((p,i)=>`<button class="preset" style="background:linear-gradient(135deg,${p.a},${p.b})" onclick="usePreset(${i})">${p.n}</button>`).join('');
+function usePreset(i){const p=ML_PRESETS[i];cfg={...cfg,preset:i,a:p.a,b:p.b,bg:p.bg,card:p.card,txt:p.txt,line:p.line};saveCfg();applyCfg()}
+[['cAccent','a'],['cAccent2','b'],['cBg','bg'],['cCard','card'],['cTxt','txt'],['cLine','line']].forEach(([id,k])=>$(id).oninput=e=>{cfg[k]=e.target.value;cfg.preset=-1;saveCfg();applyCfg()});
+[['rRadius','radius'],['rTex','tex'],['rBlur','blur'],['rGlow','glow'],['rFs','fs']].forEach(([id,k])=>$(id).oninput=e=>{cfg[k]=+e.target.value;saveCfg();applyCfg()});
+[['tBrand','brand'],['tBrand2','brand2'],['tLogo','logo'],['tBtn','btn'],['tHero','hero'],['tSub','sub'],['tSearch','search'],['tDefTitle','defTitle'],['tDefCat','defCat'],['tDefQual','defQual']].forEach(([id,k])=>$(id).oninput=e=>{cfg[k]=e.target.value;saveCfg();applyCfg()});
+$('pName').oninput=e=>{if(!isLoggedIn())return;user.name=e.target.value.trim()||user.name;localStorage.setItem('ml_user',JSON.stringify(user));paintUser()};
+$('pAvatar').oninput=e=>{if(!isLoggedIn())return;user.avatar=e.target.value.trim();localStorage.setItem('ml_user',JSON.stringify(user))};
+[['pMic','mic'],['pComments','comments'],['pFront','front']].forEach(([id,k])=>$(id).onchange=e=>{cfg[k]=e.target.checked;saveCfg();applyCfg()});
+applyCfg();
+</script>
+</body></html>
