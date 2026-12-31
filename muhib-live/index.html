@@ -180,6 +180,57 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .authSwitch button{background:none;color:var(--txt);font-weight:800;font-size:14px;padding:6px}
 .authPrimary:disabled,.googleBtn:disabled{opacity:.6}
 </style>
+
+<style id="ml-v3">
+main{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+.hero{padding:22px 20px!important}
+.empty{padding:26px 18px!important}
+.bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:flex-end;justify-content:space-around;gap:6px;padding:8px 14px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px) saturate(150%);border-top:1px solid var(--line)}
+.bottomnav button{background:none;border:0;color:var(--mut);font:inherit;font-size:12px;font-weight:750;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:76px;min-height:48px;justify-content:center;cursor:pointer}
+.bottomnav button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bottomnav button.on{color:var(--txt)}
+.bottomnav .plus{position:static;transform:none;width:58px;min-width:58px;height:58px;margin-top:-26px;font-size:32px;border:4px solid var(--bg)}
+#customizeBtn{display:none}
+body.logged #customizeBtn{display:inline-flex}
+.dashHead{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.dashHead .avatar{width:48px;height:48px;border-radius:16px;background:var(--grad);display:grid;place-items:center;font-weight:900;font-size:20px;color:#fff;flex:none}
+.readyBar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:14px 0 4px}
+.readyBar i{display:block;height:100%;width:0;background:var(--grad);border-radius:99px;transition:width .8s ease}
+.sheet.open .readyBar i{width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:9px}.chips button{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:999px;padding:11px 17px;font:inherit;font-weight:750;min-height:46px;cursor:pointer}.chips button:active{transform:scale(.97)}
+</style>
+
+<style id="ml-v4">
+#loginBtn{display:inline-flex;align-items:center;gap:8px}
+#loginBtn img,.dpImg{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none;background:var(--grad)}
+.dashHead .avatar{overflow:hidden;border-radius:50%}.dashHead .avatar img{width:100%;height:100%;object-fit:cover}
+.profileCard{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px;margin:12px 0}
+.profileCard .avatar{width:54px;height:54px;border-radius:50%;overflow:hidden;background:var(--grad);display:grid;place-items:center;font-weight:900;font-size:22px;color:#fff;flex:none}
+.profileCard .avatar img{width:100%;height:100%;object-fit:cover}
+.profileCard b{display:block}.profileCard small{color:var(--mut);word-break:break-all}.profileCard>div:nth-child(2){flex:1 1 130px!important;min-width:130px}.profileCard .ghost{flex:1 1 120px;text-align:center}
+.previewWrap{position:relative;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:16/9;margin:12px 0;border:1px solid var(--line)}
+.previewWrap video{width:100%;height:100%;object-fit:cover}
+.previewWrap .pvTag{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.6);padding:5px 10px;border-radius:999px;font-size:12px;font-weight:800}
+.micMeter{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:8px}.micMeter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#eab308,#ef4444);transition:width .08s}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg button{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:14px;padding:12px;font-weight:800;min-height:48px}.seg button.sel{border-color:var(--red);background:rgba(255,46,77,.14)}
+.hostbar{display:flex;align-items:center;gap:9px}.hostbar img,.hostbar .ava{width:36px;height:36px}
+.icon.off{background:rgba(255,46,77,.85)}
+.controls{max-height:62dvh;overflow-y:auto;scrollbar-width:none}.controls::-webkit-scrollbar{display:none}
+.mirror{transform:scaleX(-1)}
+.f-warm{filter:sepia(.35) saturate(1.3)}.f-cool{filter:hue-rotate(18deg) saturate(1.15)}.f-vivid{filter:saturate(1.55) contrast(1.12)}.f-mono{filter:grayscale(1)}
+textarea{width:100%;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:13px;padding:12px 14px;outline:0;font:inherit;resize:vertical}
+</style>
+
+<style id="ml-v5">
+/* Big screen live: important buttons bottom, side panel hidden behind More */
+.controls{right:10px;left:10px;bottom:calc(74px + env(safe-area-inset-bottom));flex-direction:row;justify-content:flex-end;gap:14px;max-height:none;overflow:visible}
+.chat{bottom:calc(150px + env(safe-area-inset-bottom));right:14px}
+.titlebox{bottom:calc(150px + env(safe-area-inset-bottom))}
+#morePanel{position:absolute;right:10px;bottom:calc(146px + env(safe-area-inset-bottom));display:none;flex-direction:column;gap:11px;align-items:center;z-index:5}
+#morePanel.on{display:flex}
+#stage.uiHidden .topbar,#stage.uiHidden .controls,#stage.uiHidden .chat,#stage.uiHidden .composer,#stage.uiHidden .titlebox,#stage.uiHidden #morePanel{opacity:0;pointer-events:none;transition:opacity .25s}
+.topbar,.controls,.chat,.composer,.titlebox{transition:opacity .25s}
+</style>
 </head><body>
 <header>
  <div class="logo"><i id="logoMark">▶</i><span id="brandName" style="background:none;color:var(--txt);-webkit-text-fill-color:var(--txt)">Muhib</span><span id="brandAccent">Live</span></div>
@@ -192,24 +243,62 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
  <h2><span class="dot"></span>Live now <small style="color:var(--mut);font-weight:600">· most viewers first</small></h2>
  <div class="grid" id="grid"></div>
  <div class="empty" id="empty">No one is live right now.<br><b style="color:var(--txt)">Tap the + button below and start the first live.</b></div>
+ <h2>Browse categories</h2>
+ <div class="chips" id="chips"></div>
+ <section class="hero" style="margin-top:22px"><div><h1 style="font-size:24px">How Muhib Live works</h1>
+ <p>1. Sign in &nbsp;·&nbsp; 2. Tap + and set your dashboard &nbsp;·&nbsp; 3. Start Live — camera or uploaded video, with live comments.</p></div>
+ <button class="btn" onclick="openDash()">● Go Live</button></section>
 </main>
-<button class="plus" onclick="openDash()" aria-label="Go live">+</button>
+<nav class="bottomnav" aria-label="Main">
+ <button class="on" onclick="window.scrollTo({top:0,behavior:'smooth'})"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+ <button class="plus" onclick="openDash()" aria-label="Go live">+</button>
+ <button id="navDash" onclick="openDash()"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg><span id="navDashLabel">Dashboard</span></button>
+</nav>
 
 <div class="sheet" id="dash"><div class="panel">
- <h3>Go Live</h3><p>Set up your live, then tap Start.</p>
+ <div class="dashHead"><div class="avatar" id="dashAvatar">M</div><div><h3 style="margin:0">Your Live Dashboard</h3><p style="margin:2px 0 0" id="dashSub">Your stage is ready. The world is waiting…</p></div></div><div class="readyBar"><i></i></div>
+ <div class="profileCard"><div class="avatar" id="profAvatar">M</div><div style="flex:1;min-width:0"><b id="profName">Guest</b><small id="profEmail">Sign in to see your profile</small></div>
+ <button class="ghost" onclick="closeDash();openSettings();setTab(document.querySelectorAll('.dashtabs button')[2],'tabProfile')">Edit Profile</button>
+ <button class="ghost" onclick="closeDash();openSettings()">Customize</button></div>
+ <div class="previewWrap" id="previewWrap"><video id="preview" autoplay playsinline muted></video><span class="pvTag" id="pvTag">Camera preview — tap Test Camera</span></div>
+ <div class="row"><button class="ghost" id="testBtn" onclick="testDevices()">Test Camera & Mic</button><button class="ghost" onclick="stopPreview()">Stop Preview</button></div>
+ <div class="micMeter" aria-label="Microphone level"><i id="micLevel"></i></div>
+ <p style="margin:10px 0 14px;font-size:13px">Check your DP, camera, mic and settings below, then tap Start Live — you go on air instantly.</p>
  <div class="tabs">
   <button class="tab sel" id="tabCam" onclick="setMode('cam')">Camera Live</button>
   <button class="tab" id="tabVid" onclick="setMode('vid')">Video Upload Live</button>
  </div>
  <div class="field" id="fileField" style="display:none"><label>Video file (cartoon, movie, or any video — it will stream live on loop)</label>
- <input type="file" id="file" accept="video/*"></div>
+ <input type="file" id="file" accept="video/*" onchange="onVideoFile()">
+ <div class="smallnote" id="fileInfo" style="margin-top:8px">No size limit — heavy videos work too. The file is not uploaded; it streams live straight from your phone, so there is no waiting.</div>
+ <div class="field"><label>Video volume — <span id="vVidVol">100</span>%</label><input type="range" id="vidVol" min="0" max="150" step="5" value="100" oninput="document.getElementById('vVidVol').textContent=this.value;if(window.__vidGain)__vidGain.gain.value=this.value/100"></div></div>
  <div class="field"><label>Live title</label><input id="title" maxlength="80" placeholder="e.g. Cartoon Live"></div>
+ <div class="field"><label>Description</label><textarea id="desc" maxlength="300" rows="2" placeholder="Tell viewers what this live is about"></textarea></div>
+ <div class="field"><label>Tags (comma separated)</label><input id="tags" maxlength="120" placeholder="cartoon, fun, urdu"></div>
+ <div class="row"><div class="field"><label>Camera</label><div class="seg"><button id="camFrontBtn" class="sel" onclick="chooseCamera('user')">Front</button><button id="camBackBtn" onclick="chooseCamera('environment')">Back</button></div></div>
+ <div class="field"><label>Microphone</label><div class="seg"><button id="micOnBtn" class="sel" onclick="chooseMic(true)">Mic On</button><button id="micOffBtn" onclick="chooseMic(false)">Mic Off</button></div></div></div>
+ <div class="row"><div class="field"><label>Privacy</label><select id="privacy"><option value="public">Public — show on home</option><option value="unlisted">Unlisted — link only</option></select></div>
+ <div class="field"><label>Video filter</label><select id="filterSel" onchange="applyFilter()"><option value="">Natural</option><option value="f-warm">Warm</option><option value="f-cool">Cool</option><option value="f-vivid">Vivid</option><option value="f-mono">Mono</option></select></div></div>
  <div class="row">
   <div class="field"><label>Category</label><select id="cat"><option>Entertainment</option><option>Cartoon</option><option>Gaming</option><option>Music</option><option>News</option><option>Sports</option><option>Talk</option></select></div>
   <div class="field"><label>Quality</label><select id="qual"><option value="720">HD 720p</option><option value="480">Smooth 480p</option><option value="1080">Full HD 1080p</option></select></div>
  </div>
+ <div class="field"><label>Voice quality — awaz full level</label>
+ <select id="voicePreset" onchange="applyVoiceSettings()">
+  <option value="studio" selected>Studio Voice — clear, rich, professional</option>
+  <option value="clear">Crystal Clear — extra saaf awaz</option>
+  <option value="deep">Deep Voice — bhari, dil chhu jane wali</option>
+  <option value="natural">Natural — original awaz</option>
+ </select></div>
+ <div class="field"><label>Mic volume — <span id="vMicVol">115</span>%</label><input type="range" id="micVol" min="50" max="180" step="5" value="115" oninput="applyVoiceSettings()"></div>
+ <div class="row">
+  <div class="switch" style="border:0"><span>Noise cancel</span><input type="checkbox" id="noiseOn" checked onchange="applyVoiceSettings()"></div>
+  <div class="switch" style="border:0"><span>Echo cancel</span><input type="checkbox" id="echoOn" checked onchange="applyVoiceSettings()"></div>
+ </div>
  <div class="switch"><span>Microphone</span><input type="checkbox" id="mic" checked></div>
  <div class="switch"><span>Live comments</span><input type="checkbox" id="commentsOn" checked></div>
+ <div class="switch"><span>Likes / hearts</span><input type="checkbox" id="likesOn" checked></div>
+ <div class="switch"><span>Mirror front camera (selfie view)</span><input type="checkbox" id="mirrorOn" checked onchange="applyMirror()"></div>
  <div class="switch"><span>Start with front camera</span><input type="checkbox" id="front" checked></div>
  <div class="row" style="margin-top:18px"><button class="ghost" onclick="closeDash()">Cancel</button>
  <button class="btn" id="startBtn" onclick="startLive()">● Start Live</button></div>
@@ -218,15 +307,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div id="stage">
  <video id="vid" autoplay playsinline></video>
  <div class="topbar">
-  <span class="livepill">● LIVE</span><span class="vpill" id="vcount">0 watching</span>
+  <span class="livepill">● LIVE</span><span class="vpill" id="vcount">0 watching</span><span class="vpill" id="liveTimer" style="display:none">00:00</span><span class="vpill" id="likeCount" style="display:none">♥ 0</span><span class="vpill" id="healthPill" style="display:none">Connection…</span>
   <span style="flex:1"></span>
   <button class="icon" title="Minimize" onclick="toggleMini()"><svg viewBox="0 0 24 24"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/></svg></button>
   <button class="icon" title="Share" onclick="shareLive()"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg></button>
   <button class="icon" title="Close" onclick="leaveStage()"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
  </div>
- <div class="titlebox"><b id="stTitle"></b><div id="stHost"></div></div>
+ <div class="titlebox"><div class="hostbar"><span class="ava" id="stAvatar">M</span><div><b id="stTitle"></b><div id="stHost"></div></div></div></div>
  <div class="chat" id="chat"></div>
  <div class="controls" id="controls"></div>
+ <div id="morePanel"></div>
  <div class="composer" id="composer">
   <button class="loginGate" id="commentLoginBtn" onclick="openAuth('comment')" style="display:none">Sign in to comment</button>
   <input id="cinput" maxlength="200" placeholder="Write a comment…" onkeydown="if(event.key==='Enter')sendComment()">
@@ -257,20 +347,31 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 </div></div>
 <div class="toast" id="toast"></div>
 
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $=id=>document.getElementById(id);
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3200)};
 let user=JSON.parse(localStorage.getItem('ml_user')||'null')||{name:'Guest',avatar:''};
 /* Login rules (YouTube style): bina login sirf live dekho; comment, like,
    settings/customize aur go-live sirf Google login ke baad. */
 let loggedIn=false;
 const isLoggedIn=()=>loggedIn&&!!user.email;
+function dpHtml(cls){return user.avatar?`<img class="${cls||''}" src="${esc(user.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:esc((user.name||'M').trim()[0].toUpperCase())}
+function setDp(el){if(!el)return;el.innerHTML=dpHtml()}
 function paintAuth(){
- $('loginBtn').textContent=isLoggedIn()?user.name.split(' ')[0]:'Sign in';
+ const lb=$('loginBtn');
+ if(isLoggedIn())lb.innerHTML=dpHtml()+`<span>${esc(user.name.split(' ')[0])}</span>`;else lb.textContent='Sign in';
+ document.body.classList.toggle('logged',isLoggedIn());
  const cb=$('customizeBtn');if(cb)cb.textContent='Customize';
+ setDp($('dashAvatar'));setDp($('profAvatar'));setDp($('setAvatar'));
+ const ds=$('dashSub');if(ds)ds.textContent=isLoggedIn()?('Welcome, '+user.name.split(' ')[0]+'. Your stage is ready — the world is waiting…'):'Sign in to go live.';
+ if($('profName'))$('profName').textContent=isLoggedIn()?user.name:'Guest';
+ if($('profEmail'))$('profEmail').textContent=isLoggedIn()?(user.email||''):'Sign in to see your profile';
+ if($('setName'))$('setName').textContent=isLoggedIn()?user.name:'Guest';
+ if($('setEmail'))$('setEmail').textContent=isLoggedIn()?(user.email||''):'';
  const hb=$('heroBtn');if(hb&&!window.__mlCfgBtn)hb.textContent=isLoggedIn()?'● Start Live':'Sign in to Go Live';
  paintComposer();
 }
@@ -341,16 +442,24 @@ async function submitAuth(){
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeAuth();closeDash();if($('settings'))closeSettings()}});
 setAuthTab('login');
 function setAuthUser(u){
- if(u){loggedIn=true;user={name:(u.user_metadata.full_name||u.email.split('@')[0]),email:u.email,avatar:u.user_metadata.avatar_url||''};localStorage.setItem('ml_user',JSON.stringify(user))}
- else{loggedIn=false;user={name:'Guest',avatar:''};localStorage.removeItem('ml_user')}
+ if(u){
+  loggedIn=true;
+  const md=u.user_metadata||{};
+  const googleDp=md.avatar_url||md.picture||md.photo_url||'';
+  const prev=JSON.parse(localStorage.getItem('ml_user')||'null');
+  const custom=(prev&&prev.email===u.email&&prev.custom)?prev:null;
+  user={name:(custom&&custom.name)||md.full_name||md.name||u.email.split('@')[0],email:u.email,
+        avatar:(custom&&custom.avatar)||googleDp,custom:!!custom};
+  localStorage.setItem('ml_user',JSON.stringify(user));
+ }else{loggedIn=false;user={name:'Guest',avatar:''};localStorage.removeItem('ml_user')}
  paintAuth();
  if(isLoggedIn())closeAuth();
 }
 /* Google login (same Supabase project as Muhib AI) */
-const sb=window.supabase.createClient('https://skxsksgtadvbsbkksjjp.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNreHNrc2d0YWR2YnNia2tzampwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5OTQ3ODMsImV4cCI6MjExMzU3MDc4M30.HPGrhM_Subr49tPbOSRCQ1BZGbsi8hMdhxzyPrnRtrY');
+const sb=window.supabase?window.supabase.createClient('https://skxsksgtadvbsbkksjjp.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNreHNrc2d0YWR2YnNia2tzampwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5OTQ3ODMsImV4cCI6MjExMzU3MDc4M30.HPGrhM_Subr49tPbOSRCQ1BZGbsi8hMdhxzyPrnRtrY'):null;
 function paintUser(){paintAuth()}
-sb.auth.getSession().then(({data})=>setAuthUser(data.session&&data.session.user));
-sb.auth.onAuthStateChange((_e,session)=>setAuthUser(session&&session.user));
+if(sb)sb.auth.getSession().then(({data})=>setAuthUser(data.session&&data.session.user));
+if(sb)sb.auth.onAuthStateChange((_e,session)=>setAuthUser(session&&session.user));
 paintAuth();
 $('loginBtn').onclick=async()=>{
  if(isLoggedIn()){if(confirm('Sign out of Muhib Live?')){await sb.auth.signOut();setAuthUser(null);toast('Signed out — you can still watch lives')}return}
@@ -358,21 +467,21 @@ $('loginBtn').onclick=async()=>{
 };
 /* Presence + comments over public MQTT */
 const clientId='ml'+Math.random().toString(36).slice(2,10);
-const mq=mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clientId,keepalive:30});
+const mq=window.mqtt?mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clientId,keepalive:30}):{on(){},publish(){},subscribe(){},connected:false};
 const rooms=new Map();
 mq.on('connect',()=>{mq.subscribe('muhiblive/rooms/+');const r=new URLSearchParams(location.search).get('live');if(r&&!joinedFromLink){joinedFromLink=true;setTimeout(()=>watch(r),600)}});
 let joinedFromLink=false;
 mq.on('message',(topic,payload)=>{
  const parts=topic.split('/');
  if(parts[1]==='rooms'){try{const r=JSON.parse(payload.toString());if(r&&r.id&&Date.now()-r.ts<45000)rooms.set(r.id,r);else rooms.delete(parts[2])}catch(e){rooms.delete(parts[2])}renderRooms()}
- if(parts[1]==='chat'&&cur&&parts[2]===cur.id){try{addMsg(JSON.parse(payload.toString()))}catch(e){}}
- if(parts[1]==='like'&&cur&&parts[2]===cur.id)spawnHeart();
+ if(parts[1]==='chat'&&cur&&parts[2]===cur.id){try{commentTotal++;addMsg(JSON.parse(payload.toString()))}catch(e){}}
+ if(parts[1]==='like'&&cur&&parts[2]===cur.id){likeTotal++;updateStats();spawnHeart()}
  if(parts[1]==='view'&&hosting&&parts[2]===cur.id){viewersSeen.set(parts[3],Date.now())}
 });
 setInterval(()=>{let ch=false;for(const[id,r]of rooms)if(Date.now()-r.ts>45000){rooms.delete(id);ch=true}if(ch)renderRooms()},8000);
 function renderRooms(){
  const q=$('q').value.toLowerCase();
- const list=[...rooms.values()].filter(r=>(r.title+r.host+r.cat).toLowerCase().includes(q)).sort((a,b)=>b.viewers-a.viewers);
+ const list=[...rooms.values()].filter(r=>(r.title+r.host+r.cat+(r.desc||'')+(r.tags||'')).toLowerCase().includes(q)).sort((a,b)=>b.viewers-a.viewers);
  $('empty').style.display=list.length?'none':'block';
  $('grid').innerHTML=list.map(r=>`<div class="card" onclick="watch('${r.id}')">
   <div class="thumb">${r.thumb?`<img src="${r.thumb}">`:''}<span class="badge">● LIVE</span><span class="views">${r.viewers} watching</span></div>
@@ -380,15 +489,14 @@ function renderRooms(){
   <div style="min-width:0"><b>${esc(r.title)}</b><small>${esc(r.host)} · ${esc(r.cat)}</small></div></div></div>`).join('');
 }
 $('q').oninput=renderRooms;
-const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Dashboard */
 let mode='cam';
-function openDash(){if(!requireLogin('start a live'))return;$('dash').classList.add('on')}
-function closeDash(){$('dash').classList.remove('on')}
+function openDash(){if(!requireLogin('start a live'))return;$('dash').classList.add('on');paintAuth();syncDashButtons();if(mode==='cam')testDevices(true)}
+function closeDash(){$('dash').classList.remove('on');if(!hosting)stopPreview()}
 function setMode(m){mode=m;$('tabCam').classList.toggle('sel',m==='cam');$('tabVid').classList.toggle('sel',m==='vid');$('fileField').style.display=m==='vid'?'block':'none'}
 /* Live session */
 let cur=null,hosting=false,peer=null,stream=null,calls=[],facing='user',viewersSeen=new Map(),timers=[],fileUrl=null;
-function openStage(title,host){$('stage').className='on';$('stTitle').textContent=title;$('stHost').textContent=host;$('chat').innerHTML='';$('vcount').textContent='0 watching'}
+function openStage(title,host){$('stage').className='on';if(typeof pokeUi==='function')setTimeout(pokeUi,50);$('stTitle').textContent=title;$('stHost').textContent=host;$('chat').innerHTML='';$('vcount').textContent='0 watching'}
 function ctl(icon,label,fn){return `<div class="ctl"><button class="icon" onclick="${fn}">${icon}</button><small>${label}</small></div>`}
 const ICON={flip:'<svg viewBox="0 0 24 24"><path d="M4 8a8 8 0 0 1 14-3l2 2M20 16a8 8 0 0 1-14 3l-2-2"/><path d="M20 3v4h-4M4 21v-4h4"/></svg>',
 mic:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
@@ -401,60 +509,149 @@ async function startLive(){
  try{
   if(mode==='vid'){
    const f=$('file').files[0];if(!f)throw new Error('Choose a video file first');
+   stopPreview();
    fileUrl=URL.createObjectURL(f);
-   const v=$('vid');v.srcObject=null;v.src=fileUrl;v.loop=true;v.muted=false;await v.play();
-   stream=v.captureStream?v.captureStream():v.mozCaptureStream();
+   const v=$('vid');v.srcObject=null;v.src=fileUrl;v.loop=true;v.muted=true;v.preload='auto';
+   await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=()=>rej(new Error('This video file could not open'));setTimeout(res,8000)});
+   await v.play();
+   const vs=v.captureStream?v.captureStream():v.mozCaptureStream();
+   const maxH=+$('qual').value;
+   let vTrack=vs.getVideoTracks()[0];
+   if(v.videoHeight>maxH){ /* heavy / 4K video: downscale once, viewers get smooth HD, no lag */
+     const scale=maxH/v.videoHeight;
+     const cv=document.createElement('canvas');
+     cv.width=Math.round(v.videoWidth*scale/2)*2;cv.height=maxH;
+     const cx=cv.getContext('2d',{alpha:false});
+     const draw=()=>{try{cx.drawImage(v,0,0,cv.width,cv.height)}catch(e){}};
+     draw();drawTimer=setInterval(draw,33);
+     vTrack=cv.captureStream(30).getVideoTracks()[0];
+     toast('Heavy video set to '+maxH+'p for smooth live — no lag');
+   }
+   stream=new MediaStream([vTrack]);
+   /* Mix video sound + mic into one clean audio track */
+   try{
+     const ms=await navigator.mediaDevices.getUserMedia({audio:micConstraints()});
+     const micT=ms.getAudioTracks()[0];
+     const vidAudio=vs.getAudioTracks()[0];
+     if(vidAudio&&micT){
+       voiceCtx=voiceCtx||new (window.AudioContext||window.webkitAudioContext)({sampleRate:48000});
+       if(voiceCtx.state==='suspended')voiceCtx.resume().catch(()=>{});
+       const dest=voiceCtx.createMediaStreamDestination();
+       const vg=voiceCtx.createGain();vg.gain.value=(+$('vidVol').value)/100;window.__vidGain=vg;
+       voiceCtx.createMediaStreamSource(new MediaStream([vidAudio])).connect(vg);vg.connect(dest);
+       const mg=voiceCtx.createGain();mg.gain.value=1;
+       voiceCtx.createMediaStreamSource(new MediaStream([micT])).connect(mg);mg.connect(dest);
+       const mixed=dest.stream.getAudioTracks()[0];mixed.enabled=$('mic').checked||true;
+       stream.addTrack(mixed);rawMicTrack=micT;processedTrack=mixed;
+       /* mic toggle controls mic gain, video sound keeps playing */
+       window.__micGainNode=mg;
+     }else if(micT){micT.enabled=$('mic').checked;stream.addTrack(micT)}
+     else if(vidAudio)stream.addTrack(vidAudio);
+   }catch(e){const va=vs.getAudioTracks()[0];if(va)stream.addTrack(va)}
   }else{
    facing=$('front').checked?'user':'environment';
-   const h=+$('qual').value;
-   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,height:{ideal:h}},audio:$('mic').checked});
+   if(previewStream&&previewStream.getVideoTracks().length){
+     stream=previewStream;previewStream=null;
+     stream.getAudioTracks().forEach(t=>t.enabled=$('mic').checked);
+     if(!stream.getAudioTracks().length){try{const ms=await navigator.mediaDevices.getUserMedia({audio:micConstraints()});
+       ms.getAudioTracks().forEach(t=>{t.enabled=$('mic').checked;stream.addTrack(t)})}catch(e){}}
+   }else{
+     const h=+$('qual').value;
+     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},height:{ideal:h}},audio:micConstraints()});
+     stream.getAudioTracks().forEach(t=>t.enabled=$('mic').checked);
+   }
    const v=$('vid');v.src='';v.srcObject=stream;v.muted=true;await v.play();
   }
  }catch(e){toast(e.message||'Camera could not open — allow camera permission');$('startBtn').textContent='● Start Live';$('startBtn').disabled=false;return}
  const id=Math.random().toString(36).slice(2,9);
- cur={id,title,host:user.name,cat:$('cat').value,avatar:user.avatar||'',viewers:0,ts:Date.now(),thumb:''};
- hosting=true;viewersSeen=new Map();calls=[];
+ cur={id,title,host:user.name,cat:$('cat').value,avatar:user.avatar||'',viewers:0,ts:Date.now(),thumb:'',
+      desc:$('desc').value.trim(),tags:$('tags').value.trim(),privacy:$('privacy').value,
+      comments:$('commentsOn').checked,likes:$('likesOn').checked};
+ hosting=true;viewersSeen=new Map();calls=[];likeTotal=0;commentTotal=0;peakViewers=0;liveStartedAt=Date.now();paused=false;
+ processMicInStream(stream);
+ if(typeof Peer==='undefined'){toast('Live connection could not load — check internet and try again');$('startBtn').textContent='● Start Live';$('startBtn').disabled=false;hosting=false;return}
  peer=new Peer('muhiblive-'+id);
- peer.on('connection',conn=>{conn.on('open',()=>{const call=peer.call(conn.peer,stream);calls.push(call)})});
+ peer.on('connection',conn=>{conn.on('open',()=>{const call=peer.call(conn.peer,stream);calls.push(call);applySenderLimits(call);call.on('close',()=>{calls=calls.filter(c=>c!==call);calls.forEach(applySenderLimits)})})});
  peer.on('error',e=>toast('Live connection: '+e.type));
- closeDash();openStage(title,user.name+' · You are live');
- $('composer').style.display=$('commentsOn').checked?'flex':'none';paintComposer();
- $('controls').innerHTML=ctl(ICON.flip,'Flip','flipCam()')+ctl(ICON.mic,'Mic','toggleMic()')+ctl(ICON.heart,'Like','like()')+
-  `<div class="ctl"><button class="icon" style="background:var(--red)" onclick="leaveStage()">${ICON.end}</button><small>End</small></div>`;
- publishRoom();timers.push(setInterval(publishRoom,12000));
- addMsg({name:'Muhib Live',text:'You are live! Use the Share button to send your live link.'});
+ $('dash').classList.remove('on');openStage(title,user.name+' · You are live');
+ setDp($('stAvatar'));applyFilter();applyMirror();
+ $('composer').style.display=cur.comments?'flex':'none';paintComposer();
+ paintHostControls();
+ if(cur.privacy==='public'){publishRoom();timers.push(setInterval(publishRoom,12000))}
+ else timers.push(setInterval(updateStats,2000));
+ timers.push(setInterval(updateTimer,1000));updateTimer();
+ addMsg({name:'Muhib Live',text:cur.privacy==='public'?'You are live! Use the Share button to send your live link.':'You are live (unlisted). Share the link — only people with the link can watch.'});
  $('startBtn').textContent='● Start Live';$('startBtn').disabled=false;
 }
 function publishRoom(){
  if(!hosting||!cur)return;
  const now=Date.now();for(const[k,t]of viewersSeen)if(now-t>25000)viewersSeen.delete(k);
- cur.viewers=viewersSeen.size;cur.ts=now;$('vcount').textContent=cur.viewers+' watching';
+ cur.viewers=viewersSeen.size;peakViewers=Math.max(peakViewers,cur.viewers);cur.ts=now;$('vcount').textContent=cur.viewers+' watching';updateStats();
  try{const v=$('vid'),c=document.createElement('canvas');c.width=320;c.height=180;c.getContext('2d').drawImage(v,0,0,320,180);cur.thumb=c.toDataURL('image/jpeg',.55)}catch(e){}
  mq.publish('muhiblive/rooms/'+cur.id,JSON.stringify(cur),{retain:true,qos:0});
 }
 async function flipCam(){
- if(mode!=='cam')return toast('Flip is available in camera live only');
- facing=facing==='user'?'environment':'user';
- try{const ns=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});
-  const track=ns.getVideoTracks()[0];
-  stream.getVideoTracks().forEach(t=>{stream.removeTrack(t);t.stop()});stream.addTrack(track);
-  calls.forEach(c=>{const s=c.peerConnection&&c.peerConnection.getSenders().find(s=>s.track&&s.track.kind==='video');if(s)s.replaceTrack(track)});
- }catch(e){toast('The other camera could not open')}
+ if(mode!=='cam'&&!hosting)return toast('Flip is available in camera live only');
+ if(!stream||!stream.getVideoTracks().length)return toast('Camera is not on yet');
+ const target=facing==='user'?'environment':'user';
+ const curTrack=stream.getVideoTracks()[0];
+ const curDev=curTrack.getSettings&&curTrack.getSettings().deviceId;
+ let track=null,lastErr=null;
+ const attempts=[{facingMode:{exact:target}},{facingMode:{ideal:target}}];
+ try{const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+   const other=devs.find(d=>d.deviceId&&d.deviceId!==curDev);
+   if(other)attempts.unshift({deviceId:{exact:other.deviceId}});}catch(e){}
+ for(const vc of attempts){
+   try{const ns=await navigator.mediaDevices.getUserMedia({video:vc,audio:false});
+     track=ns.getVideoTracks()[0];
+     const st=track.getSettings?track.getSettings():{};
+     if(curDev&&st.deviceId===curDev&&attempts.length>1){track.stop();track=null;continue}
+     break;
+   }catch(e){lastErr=e}
+ }
+ if(!track)return toast('The other camera could not open on this device');
+ facing=target;$('front').checked=facing==='user';syncDashButtons();
+ stream.getVideoTracks().forEach(t=>{stream.removeTrack(t);t.stop()});
+ stream.addTrack(track);
+ const v=$('vid');v.srcObject=null;v.srcObject=stream;v.play().catch(()=>{});
+ const pv=$('preview');if(pv&&previewStream){pv.srcObject=previewStream}
+ calls.forEach(c=>{const s=c.peerConnection&&c.peerConnection.getSenders().find(x=>x.track&&x.track.kind==='video');if(s)s.replaceTrack(track).catch(()=>{})});
+ applyMirror();paintHostControls();
+ toast(facing==='user'?'Front camera':'Back camera');
 }
-function toggleMic(){const a=stream&&stream.getAudioTracks()[0];if(a){a.enabled=!a.enabled;toast(a.enabled?'Mic on':'Mic off')}else toast('No microphone is available')}
+async function toggleMic(){
+ if(!stream)return toast('Start the live first, then use the mic');
+ let a=stream.getAudioTracks()[0];
+ if(window.__micGainNode){const on=window.__micGainNode.gain.value===0;window.__micGainNode.gain.value=on?1:0;
+   $('mic').checked=on;syncDashButtons();paintHostControls();toast(on?'Mic on':'Mic off');return}
+ if(!a){
+   try{const ms=await navigator.mediaDevices.getUserMedia({audio:micConstraints()});
+     a=ms.getAudioTracks()[0];a.enabled=true;stream.addTrack(a);processMicInStream(stream);a=stream.getAudioTracks()[0];
+     calls.forEach(c=>{try{c.peerConnection&&c.peerConnection.addTrack(a,stream)}catch(e){}});
+     toast('Mic on');
+   }catch(e){toast('Microphone permission is needed for mic')}
+ }else{a.enabled=!a.enabled;toast(a.enabled?'Mic on':'Mic off')}
+ $('mic').checked=!!(a&&a.enabled);syncDashButtons();paintHostControls();
+}
 function watch(id){
  const r=rooms.get(id);
  cur=r||{id,title:'Live',host:'',cat:''};hosting=false;
- openStage(cur.title,cur.host);
- $('composer').style.display='flex';paintComposer();
- $('controls').innerHTML=ctl(ICON.heart,'Like','like()');
+ openStage(cur.title,cur.host);$('stAvatar').innerHTML=cur.avatar?`<img src="${esc(cur.avatar)}" referrerpolicy="no-referrer" onerror="this.remove()">`:esc((cur.host||'M')[0].toUpperCase());if(cur.desc)addMsg({name:cur.host,text:cur.desc});
+ $('composer').style.display=cur.comments===false?'none':'flex';paintComposer();
+ $('controls').innerHTML=cur.likes===false?'':ctl(ICON.heart,'Like','like()');
  $('vid').muted=false;$('vid').src='';
+ if(typeof Peer==='undefined')return toast('Live connection could not load — check internet and try again');
  peer=new Peer();
  peer.on('open',()=>{
   const conn=peer.connect('muhiblive-'+id);
   conn.on('error',()=>toast('Could not connect to this live'));
  });
- peer.on('call',call=>{call.answer();call.on('stream',s=>{const v=$('vid');v.srcObject=s;v.play().catch(()=>{v.muted=true;v.play()})})});
+ peer.on('call',call=>{call.answer();viewerCall=call;
+  try{call.peerConnection.getReceivers().forEach(r=>{if('playoutDelayHint' in r)r.playoutDelayHint=0;if('jitterBufferTarget' in r)r.jitterBufferTarget=0})}catch(e){}
+  call.on('stream',s=>{const v=$('vid');v.srcObject=s;lastFrameAt=Date.now();v.play().catch(()=>{v.muted=true;v.play()})})});
+ const vEl=$('vid');vEl.ontimeupdate=()=>{lastFrameAt=Date.now()};
+ timers.push(setInterval(()=>{if(!hosting&&cur&&lastFrameAt&&Date.now()-lastFrameAt>9000&&Date.now()-lastReconnect>15000){
+   lastReconnect=Date.now();toast('Connection slow — reconnecting for smooth video…');const id2=cur.id;leaveStage();watch(id2)}},3000));
  peer.on('error',e=>toast(e.type==='peer-unavailable'?'This live has ended':'Connection: '+e.type));
  const beat=()=>mq.publish('muhiblive/view/'+id+'/'+clientId,'1');
  beat();timers.push(setInterval(beat,10000));
@@ -471,12 +668,12 @@ function shareLive(){
 }
 function toggleMini(){$('stage').classList.toggle('mini')}
 function leaveStage(){
- timers.forEach(clearInterval);timers=[];
+ timers.forEach(clearInterval);timers=[];if(drawTimer){clearInterval(drawTimer);drawTimer=null}window.__micGainNode=null;window.__vidGain=null;$('healthPill').style.display='none';
  if(hosting&&cur)mq.publish('muhiblive/rooms/'+cur.id,'',{retain:true});
  if(peer)peer.destroy();peer=null;
  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
  const v=$('vid');v.pause();v.srcObject=null;v.removeAttribute('src');
- $('stage').className='';cur=null;hosting=false;calls=[];
+ $('stage').className='';$('vid').className='';cur=null;hosting=false;calls=[];stopPreview();$('liveTimer').style.display='none';$('likeCount').style.display='none';
 }
 renderRooms();
 </script>
@@ -521,7 +718,10 @@ renderRooms();
 
  <div id="tabProfile" style="display:none">
   <div class="field"><label>Display name (live host name)</label><input id="pName" maxlength="40"></div>
+  <div class="profileCard"><div class="avatar" id="setAvatar">M</div><div style="flex:1;min-width:0"><b id="setName">Guest</b><small id="setEmail"></small></div></div>
+  <div class="field"><label>Upload profile photo (DP)</label><input type="file" id="pAvatarFile" accept="image/*"></div>
   <div class="field"><label>Profile photo URL (optional)</label><input id="pAvatar" placeholder="https://..."></div>
+  <button class="ghost" onclick="removeDp()">Remove DP</button>
   <div class="switch"><span>Microphone default ON</span><input type="checkbox" id="pMic"></div>
   <div class="switch"><span>Comments default ON</span><input type="checkbox" id="pComments"></div>
   <div class="switch"><span>Front camera default</span><input type="checkbox" id="pFront"></div>
@@ -583,9 +783,261 @@ function usePreset(i){const p=ML_PRESETS[i];cfg={...cfg,preset:i,a:p.a,b:p.b,bg:
 [['cAccent','a'],['cAccent2','b'],['cBg','bg'],['cCard','card'],['cTxt','txt'],['cLine','line']].forEach(([id,k])=>$(id).oninput=e=>{cfg[k]=e.target.value;cfg.preset=-1;saveCfg();applyCfg()});
 [['rRadius','radius'],['rTex','tex'],['rBlur','blur'],['rGlow','glow'],['rFs','fs']].forEach(([id,k])=>$(id).oninput=e=>{cfg[k]=+e.target.value;saveCfg();applyCfg()});
 [['tBrand','brand'],['tBrand2','brand2'],['tLogo','logo'],['tBtn','btn'],['tHero','hero'],['tSub','sub'],['tSearch','search'],['tDefTitle','defTitle'],['tDefCat','defCat'],['tDefQual','defQual']].forEach(([id,k])=>$(id).oninput=e=>{cfg[k]=e.target.value;saveCfg();applyCfg()});
-$('pName').oninput=e=>{if(!isLoggedIn())return;user.name=e.target.value.trim()||user.name;localStorage.setItem('ml_user',JSON.stringify(user));paintUser()};
-$('pAvatar').oninput=e=>{if(!isLoggedIn())return;user.avatar=e.target.value.trim();localStorage.setItem('ml_user',JSON.stringify(user))};
+$('pName').oninput=e=>{if(!isLoggedIn())return;user.name=e.target.value.trim()||user.name;user.custom=true;localStorage.setItem('ml_user',JSON.stringify(user));paintAuth()};
+$('pAvatar').oninput=e=>{if(!isLoggedIn())return;user.avatar=e.target.value.trim();user.custom=true;localStorage.setItem('ml_user',JSON.stringify(user));paintAuth()};
 [['pMic','mic'],['pComments','comments'],['pFront','front']].forEach(([id,k])=>$(id).onchange=e=>{cfg[k]=e.target.checked;saveCfg();applyCfg()});
 applyCfg();
+</script>
+<script>
+(function(){var cats=['Entertainment','Cartoon','Gaming','Music','News','Sports','Talk'];var box=document.getElementById('chips');if(!box)return;cats.forEach(function(c){var b=document.createElement('button');b.textContent=c;b.onclick=function(){var q=document.getElementById('q');q.value=c;q.dispatchEvent(new Event('input'));window.scrollTo({top:0,behavior:'smooth'})};box.appendChild(b)})})();
+</script>
+
+<script>
+/* ML v4: profile DP, camera/mic test preview, host control room */
+let previewStream=null,micCtx=null,micTimer=null,likeTotal=0,commentTotal=0,peakViewers=0,liveStartedAt=0,paused=false;
+function syncDashButtons(){
+ const front=$('front')?$('front').checked:true,mic=$('mic')?$('mic').checked:true;
+ if($('camFrontBtn')){$('camFrontBtn').classList.toggle('sel',front);$('camBackBtn').classList.toggle('sel',!front)}
+ if($('micOnBtn')){$('micOnBtn').classList.toggle('sel',mic);$('micOffBtn').classList.toggle('sel',!mic)}
+}
+function chooseMic(on){$('mic').checked=on;syncDashButtons();
+ const a=(stream&&stream.getAudioTracks()[0])||(previewStream&&previewStream.getAudioTracks()[0]);
+ if(a)a.enabled=on;paintHostControls();toast(on?'Mic on':'Mic off')}
+async function chooseCamera(target){
+ $('front').checked=target==='user';syncDashButtons();
+ if(hosting){if(facing!==target)await flipCam();return}
+ if(previewStream){facing=target;await testDevices()}
+ applyMirror();
+}
+function paintVideoClasses(el){if(!el)return;const f=$('filterSel')?$('filterSel').value:'';
+ const mir=($('mirrorOn')&&$('mirrorOn').checked&&facing==='user'&&mode==='cam')?'mirror':'';
+ el.className=[f,mir].filter(Boolean).join(' ')}
+function applyFilter(){paintVideoClasses($('vid'));paintVideoClasses($('preview'))}
+function applyMirror(){paintVideoClasses($('vid'));paintVideoClasses($('preview'))}
+async function testDevices(silent){
+ if(mode!=='cam'){$('pvTag').textContent='Video Upload Live selected';return}
+ facing=$('front').checked?'user':'environment';
+ try{
+  if(previewStream)previewStream.getTracks().forEach(t=>t.stop());
+  const h=+$('qual').value;
+  previewStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},height:{ideal:h}},audio:micConstraints()});
+  previewStream.getAudioTracks().forEach(t=>t.enabled=$('mic').checked);
+  const pv=$('preview');pv.srcObject=previewStream;await pv.play().catch(()=>{});
+  $('pvTag').textContent=(facing==='user'?'Front camera':'Back camera')+' · Mic '+($('mic').checked?'on':'off')+' — ready';
+  processMicInStream(previewStream);applyMirror();startMicMeter(previewStream);
+ }catch(e){
+  $('pvTag').textContent='Camera/mic permission needed — allow it in the browser';
+  if(!silent)toast('Camera or mic could not open — allow permission and try again');
+ }
+}
+function startMicMeter(ms){
+ stopMicMeter();
+ const track=ms.getAudioTracks()[0];if(!track)return;
+ try{
+  micCtx=new (window.AudioContext||window.webkitAudioContext)();
+  const src=micCtx.createMediaStreamSource(new MediaStream([track]));
+  const an=micCtx.createAnalyser();an.fftSize=256;src.connect(an);
+  const data=new Uint8Array(an.frequencyBinCount);
+  micTimer=setInterval(()=>{an.getByteFrequencyData(data);
+   const avg=data.reduce((a,b)=>a+b,0)/data.length;
+   const bar=$('micLevel');if(bar)bar.style.width=Math.min(100,avg*1.6)+'%';},90);
+ }catch(e){}
+}
+function stopMicMeter(){if(micTimer)clearInterval(micTimer);micTimer=null;
+ if(micCtx)micCtx.close().catch(()=>{});micCtx=null;
+ const bar=$('micLevel');if(bar)bar.style.width='0'}
+function stopPreview(){stopMicMeter();
+ if(previewStream){previewStream.getTracks().forEach(t=>t.stop());previewStream=null}
+ const pv=$('preview');if(pv)pv.srcObject=null;
+ if($('pvTag'))$('pvTag').textContent='Camera preview — tap Test Camera';}
+function hostCtl(icon,label,fn,off){return `<div class="ctl"><button class="icon${off?' off':''}" onclick="${fn}">${icon}</button><small>${label}</small></div>`}
+function paintHostControls(){
+ if(!hosting||!$('controls'))return;
+ const micOn=window.__micGainNode?window.__micGainNode.gain.value>0:!!(stream&&stream.getAudioTracks()[0]&&stream.getAudioTracks()[0].enabled);
+ $('controls').innerHTML=
+  hostCtl(ICON.flip,facing==='user'?'Back Cam':'Front Cam','flipCam()')+
+  hostCtl(ICON.mic,micOn?'Mic On':'Mic Off','toggleMic()',!micOn)+
+  hostCtl(ICON.heart,'Like','like()')+
+  hostCtl('<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>','More','toggleMore()')+
+  `<div class="ctl"><button class="icon" style="background:var(--red)" onclick="endLiveConfirm()">${ICON.end}</button><small>End</small></div>`;
+ $('morePanel').innerHTML=
+  hostCtl('<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>',paused?'Resume':'Pause','pauseLive()',paused)+
+  hostCtl('<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>',cur&&cur.comments?'Chat On':'Chat Off','toggleCommentsLive()',!(cur&&cur.comments))+
+  hostCtl('<svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>','Full','fullScreenLive()')+
+  hostCtl('<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 4 10c-.7.6-1 1.3-1 2h-6c0-.7-.3-1.4-1-2a6 6 0 0 1 4-10z"/></svg>','Torch','toggleTorch()');
+}
+function toggleMore(){$('morePanel').classList.toggle('on');pokeUi()}
+let uiTimer=null;
+function pokeUi(){const st=$('stage');st.classList.remove('uiHidden');
+ clearTimeout(uiTimer);uiTimer=setTimeout(()=>{if(st.classList.contains('on')&&!st.classList.contains('mini'))st.classList.add('uiHidden')},5000)}
+document.addEventListener('DOMContentLoaded',()=>{const v=$('vid');
+ v.addEventListener('click',()=>{const st=$('stage');
+   if(st.classList.contains('uiHidden'))pokeUi();else{st.classList.add('uiHidden');$('morePanel').classList.remove('on')}});});
+function pauseLive(){const t=stream&&stream.getVideoTracks()[0];if(!t)return;
+ paused=!paused;t.enabled=!paused;paintHostControls();toast(paused?'Live paused — viewers see a frozen frame':'Live resumed')}
+function toggleCommentsLive(){if(!cur)return;cur.comments=!cur.comments;
+ $('composer').style.display=cur.comments?'flex':'none';paintComposer();paintHostControls();
+ if(cur.privacy==='public')publishRoom();toast(cur.comments?'Comments on':'Comments off')}
+function fullScreenLive(){const el=$('stage');
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ else if(el.requestFullscreen)el.requestFullscreen().catch(()=>toast('Fullscreen is not available here'))}
+async function toggleTorch(){const t=stream&&stream.getVideoTracks()[0];
+ if(!t||!t.getCapabilities||!t.getCapabilities().torch)return toast('Torch is not available on this camera');
+ const cur2=t.getSettings().torch||false;
+ try{await t.applyConstraints({advanced:[{torch:!cur2}]});toast(!cur2?'Torch on':'Torch off')}
+ catch(e){toast('Torch could not change')}}
+function endLiveConfirm(){if(confirm('End this live now?'))leaveStage()}
+function updateStats(){const el=$('likeCount');if(!el)return;
+ el.style.display=hosting?'inline-block':'none';
+ el.textContent='♥ '+likeTotal+' · Chat '+commentTotal+' · Peak '+peakViewers}
+function updateTimer(){const el=$('liveTimer');if(!el||!liveStartedAt)return;
+ el.style.display=hosting?'inline-block':'none';
+ const sec=Math.max(0,Math.floor((Date.now()-liveStartedAt)/1000));
+ const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60;
+ el.textContent=(h?h+':':'')+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')}
+/* DP upload / remove */
+function removeDp(){if(!isLoggedIn())return;user.avatar='';user.custom=true;
+ localStorage.setItem('ml_user',JSON.stringify(user));paintAuth();toast('DP removed')}
+const dpFile=$('pAvatarFile');
+if(dpFile)dpFile.onchange=()=>{
+ const f=dpFile.files[0];if(!f||!isLoggedIn())return;
+ const img=new Image();const url=URL.createObjectURL(f);
+ img.onload=()=>{const c=document.createElement('canvas');const size=256;c.width=size;c.height=size;
+  const side=Math.min(img.width,img.height);
+  c.getContext('2d').drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,size,size);
+  user.avatar=c.toDataURL('image/jpeg',.85);user.custom=true;
+  localStorage.setItem('ml_user',JSON.stringify(user));URL.revokeObjectURL(url);
+  paintAuth();toast('DP updated')};
+ img.onerror=()=>toast('That image could not open');
+ img.src=url;
+};
+syncDashButtons();paintAuth();
+</script>
+
+<script>
+/* ML voice: studio awaz processing — noise/echo cancel, clarity, compressor, volume */
+let voiceCtx=null,voiceNodes=null,rawMicTrack=null,processedTrack=null;
+function micConstraints(){
+ const noise=$('noiseOn')?$('noiseOn').checked:true;
+ const echo=$('echoOn')?$('echoOn').checked:true;
+ return {echoCancellation:echo,noiseSuppression:noise,autoGainControl:true,
+         sampleRate:{ideal:48000},channelCount:{ideal:1}};
+}
+const VOICE_PRESETS={
+ studio:{hp:80,bass:3,presence:4,comp:-18,ratio:3},
+ clear:{hp:130,bass:0,presence:7,comp:-22,ratio:4},
+ deep:{hp:55,bass:7,presence:1,comp:-16,ratio:2.5},
+ natural:{hp:20,bass:0,presence:0,comp:0,ratio:1}
+};
+function setVoiceParams(){
+ if(!voiceNodes)return;
+ const preset=VOICE_PRESETS[$('voicePreset')?$('voicePreset').value:'studio']||VOICE_PRESETS.studio;
+ const vol=($('micVol')?+$('micVol').value:115)/100;
+ const t=voiceCtx.currentTime;
+ voiceNodes.hp.frequency.setTargetAtTime(preset.hp,t,.05);
+ voiceNodes.bass.gain.setTargetAtTime(preset.bass,t,.05);
+ voiceNodes.presence.gain.setTargetAtTime(preset.presence,t,.05);
+ voiceNodes.comp.threshold.setTargetAtTime(preset.comp,t,.05);
+ voiceNodes.comp.ratio.setTargetAtTime(preset.ratio,t,.05);
+ voiceNodes.gain.gain.setTargetAtTime(vol,t,.05);
+}
+function processMicInStream(ms){
+ if(!ms)return ms;
+ const raw=ms.getAudioTracks()[0];
+ if(!raw||raw===processedTrack)return ms;
+ try{
+  voiceCtx=voiceCtx||new (window.AudioContext||window.webkitAudioContext)({sampleRate:48000});
+  if(voiceCtx.state==='suspended')voiceCtx.resume().catch(()=>{});
+  const src=voiceCtx.createMediaStreamSource(new MediaStream([raw]));
+  const hp=voiceCtx.createBiquadFilter();hp.type='highpass';hp.Q.value=.7;
+  const bass=voiceCtx.createBiquadFilter();bass.type='lowshelf';bass.frequency.value=220;
+  const presence=voiceCtx.createBiquadFilter();presence.type='peaking';presence.frequency.value=3200;presence.Q.value=.9;
+  const comp=voiceCtx.createDynamicsCompressor();
+  comp.attack.value=.004;comp.release.value=.18;comp.knee.value=18;
+  const gain=voiceCtx.createGain();
+  const dest=voiceCtx.createMediaStreamDestination();
+  src.connect(hp);hp.connect(bass);bass.connect(presence);presence.connect(comp);comp.connect(gain);gain.connect(dest);
+  voiceNodes={src,hp,bass,presence,comp,gain,dest};
+  rawMicTrack=raw;
+  processedTrack=dest.stream.getAudioTracks()[0];
+  processedTrack.enabled=raw.enabled;
+  ms.removeTrack(raw);ms.addTrack(processedTrack);
+  setVoiceParams();
+ }catch(e){/* raw mic stays if processing is unavailable */}
+ return ms;
+}
+function applyVoiceSettings(){
+ if($('vMicVol')&&$('micVol'))$('vMicVol').textContent=$('micVol').value;
+ setVoiceParams();
+ if(rawMicTrack&&rawMicTrack.applyConstraints){
+   rawMicTrack.applyConstraints(micConstraints()).catch(()=>{});
+ }
+ const label=$('voicePreset')?$('voicePreset').selectedOptions[0].textContent.split('—')[0].trim():'Studio Voice';
+ if(hosting||previewStream)toast(label+' — awaz set');
+}
+</script>
+
+<script>
+/* ML heavy video + lag fix: no-limit file, downscale, bitrate cap, health, reconnect */
+let drawTimer=null,viewerCall=null,lastFrameAt=0,lastReconnect=0,adaptiveFactor=1;
+function fmtSize(b){if(b>1e9)return (b/1e9).toFixed(2)+' GB';if(b>1e6)return (b/1e6).toFixed(1)+' MB';return Math.round(b/1e3)+' KB'}
+function onVideoFile(){
+ const f=$('file').files[0];if(!f)return;
+ const info=$('fileInfo');info.textContent=f.name+' · '+fmtSize(f.size)+' · checking video…';
+ const probe=document.createElement('video');probe.muted=true;probe.preload='metadata';
+ probe.src=URL.createObjectURL(f);
+ probe.onloadedmetadata=()=>{
+   const mins=Math.floor(probe.duration/60),secs=Math.round(probe.duration%60);
+   info.textContent=f.name+' · '+fmtSize(f.size)+' · '+probe.videoWidth+'×'+probe.videoHeight+' · '+mins+'m '+secs+'s — ready, no size limit.';
+   if(probe.videoHeight>1080||f.size>1e9){$('qual').value='720';toast('Heavy video — quality auto set to HD 720p for smooth live, no lag')}
+   URL.revokeObjectURL(probe.src);
+ };
+ probe.onerror=()=>{info.textContent=f.name+' · '+fmtSize(f.size)+' — ready. If this format does not play, try MP4.'};
+}
+function senderBitrate(){
+ const base={480:900000,720:1800000,1080:3500000}[$('qual')?$('qual').value:'720']||1800000;
+ const share=Math.max(1,Math.ceil(calls.length/3));
+ return Math.max(450000,Math.round(base/share*adaptiveFactor));
+}
+function applySenderLimits(call){
+ try{
+  const pc=call.peerConnection;if(!pc)return;
+  pc.getSenders().forEach(sender=>{
+   if(!sender.track)return;
+   const params=sender.getParameters();if(!params.encodings||!params.encodings.length)params.encodings=[{}];
+   if(sender.track.kind==='video'){
+     params.encodings[0].maxBitrate=senderBitrate();
+     params.encodings[0].maxFramerate=30;
+     params.degradationPreference='maintain-framerate';
+   }else{
+     params.encodings[0].maxBitrate=96000; /* clear voice, tiny bandwidth */
+   }
+   sender.setParameters(params).catch(()=>{});
+  });
+ }catch(e){}
+}
+async function checkHealth(){
+ const pill=$('healthPill');if(!pill||!cur||!$('stage').classList.contains('on'))return;
+ const call=hosting?calls[0]:viewerCall;
+ pill.style.display='inline-block';
+ if(!call||!call.peerConnection){pill.textContent=hosting?'Waiting for viewers':'Connecting…';return}
+ try{
+  const stats=await call.peerConnection.getStats();
+  let rtt=null,loss=0,sent=0;
+  stats.forEach(r=>{
+   if(r.type==='candidate-pair'&&r.state==='succeeded'&&r.currentRoundTripTime!=null)rtt=r.currentRoundTripTime*1000;
+   if(r.type==='outbound-rtp'&&r.kind==='video')sent=r.packetsSent||0;
+   if(r.type==='remote-inbound-rtp'&&r.kind==='video')loss=r.packetsLost||0;
+   if(r.type==='inbound-rtp'&&r.kind==='video'){loss=r.packetsLost||0;sent=(r.packetsReceived||0)+loss}
+  });
+  const lossPct=sent?loss/sent*100:0;
+  let label='Smooth';
+  if((rtt&&rtt>350)||lossPct>5){label='Weak — auto quality down';adaptiveFactor=Math.max(.45,adaptiveFactor*.75);calls.forEach(applySenderLimits)}
+  else if((rtt&&rtt>180)||lossPct>2){label='Good';adaptiveFactor=Math.min(1,adaptiveFactor*1.1)}
+  else adaptiveFactor=Math.min(1,adaptiveFactor*1.15);
+  pill.textContent='Connection: '+label+(rtt?' · '+Math.round(rtt)+'ms':'');
+ }catch(e){pill.textContent='Connection: checking…'}
+}
+setInterval(checkHealth,4000);
 </script>
 </body></html>
