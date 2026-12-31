@@ -285,6 +285,18 @@ header{gap:8px}
 .profileCard small{word-break:normal;overflow-wrap:anywhere}
 .profileCard>div:nth-child(2){flex:1 1 150px!important}
 </style>
+<style>
+/* Viewer light mode: kam buttons, options hamesha, halka comment alert */
+#stage.viewer #healthPill,#stage.viewer #likeCount,#stage.viewer #liveTimer{display:none!important}
+#stage.viewer .controls{gap:10px!important}
+.chat{max-height:26dvh!important;pointer-events:none}
+.msg{width:fit-content;max-width:92%;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.10);border-radius:14px;padding:5px 10px;backdrop-filter:blur(6px)}
+.msg.fresh{animation:msgIn .45s cubic-bezier(.2,1.4,.4,1);border-color:rgba(255,209,102,.85);box-shadow:0 0 0 1px rgba(255,209,102,.35),0 6px 22px rgba(0,0,0,.35)}
+.msg.fresh b{color:#ffd166}
+@keyframes msgIn{from{transform:translateY(10px) scale(.96);opacity:0}}
+#stage .topbar,#stage .controls,#stage .chat,#stage .composer,#stage .titlebox{opacity:1!important;pointer-events:auto}
+#stage .chat{pointer-events:none}
+</style>
 </head><body>
 <header>
  <div class="logo"><i id="logoMark">▶</i><span id="brandName" style="background:none;color:var(--txt);-webkit-text-fill-color:var(--txt)">Muhib</span><span id="brandAccent">Live</span></div>
@@ -367,7 +379,7 @@ header{gap:8px}
   <span class="livepill">● LIVE</span><span class="vpill" id="vcount">0 watching</span><span class="vpill" id="liveTimer" style="display:none">00:00</span><span class="vpill" id="likeCount" style="display:none">♥ 0</span><span class="vpill" id="healthPill" style="display:none">Connection…</span>
   <span style="flex:1"></span>
   <button class="icon" title="Minimize" onclick="toggleMini()"><svg viewBox="0 0 24 24"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/></svg></button>
-  <button class="icon" title="Share" onclick="shareLive()"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg></button>
+  <button class="icon" id="topShareBtn" title="Share" onclick="shareLive()"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg></button>
   <button class="icon" title="Close" onclick="leaveStage()"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
  </div>
  <div class="titlebox"><div class="hostbar"><span class="ava" id="stAvatar">M</span><div><b id="stTitle"></b><div id="stHost"></div></div></div></div>
@@ -559,7 +571,7 @@ function closeDash(){$('dash').classList.remove('on');if(!hosting)stopPreview()}
 function setMode(m){mode=m;$('tabCam').classList.toggle('sel',m==='cam');$('tabVid').classList.toggle('sel',m==='vid');$('fileField').style.display=m==='vid'?'block':'none'}
 /* Live session */
 let cur=null,hosting=false,peer=null,stream=null,calls=[],facing='user',viewersSeen=new Map(),timers=[],fileUrl=null;
-function openStage(title,host){$('stage').className='on';if(typeof pokeUi==='function')setTimeout(pokeUi,50);$('stTitle').textContent=title;$('stHost').textContent=host;$('chat').innerHTML='';$('vcount').textContent='0 watching'}
+function openStage(title,host){$('stage').className='on '+(hosting?'hosting':'viewer');if(typeof pokeUi==='function')setTimeout(pokeUi,50);$('stTitle').textContent=title;$('stHost').textContent=hosting?host:('You are watching '+(host||'Muhib')+' Live');const ts=$('topShareBtn');if(ts)ts.style.display=hosting?'':'none';$('chat').innerHTML='';$('vcount').textContent='0 watching'}
 function ctl(icon,label,fn){return `<div class="ctl"><button class="icon" onclick="${fn}">${icon}</button><small>${label}</small></div>`}
 const ICON={flip:'<svg viewBox="0 0 24 24"><path d="M4 8a8 8 0 0 1 14-3l2 2M20 16a8 8 0 0 1-14 3l-2-2"/><path d="M20 3v4h-4M4 21v-4h4"/></svg>',
 mic:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
@@ -781,7 +793,7 @@ function watch(id){
  beat();timers.push(setInterval(beat,10000));
  timers.push(setInterval(()=>{const r2=rooms.get(id);if(r2)$('vcount').textContent=r2.viewers+' watching'},4000));
 }
-function addMsg(m){const d=document.createElement('div');d.className='msg';d.innerHTML='<b>'+esc(m.name)+'</b>'+esc(m.text);const c=$('chat');c.appendChild(d);while(c.children.length>40)c.firstChild.remove()}
+function addMsg(m){const d=document.createElement('div');const fresh=hosting&&m.name&&m.name!=='Muhib Live';d.className='msg'+(fresh?' fresh':'');d.innerHTML='<b>'+esc(m.name)+'</b>'+esc(m.text);const c=$('chat');c.appendChild(d);while(c.children.length>25)c.firstChild.remove();if(fresh){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}setTimeout(()=>d.classList.remove('fresh'),2600)}}
 function sendComment(){if(!requireLogin('comment'))return;const i=$('cinput'),t=i.value.trim();if(!t||!cur)return;i.value='';mq.publish('muhiblive/chat/'+cur.id,JSON.stringify({name:user.name,text:t}))}
 function like(){if(!requireLogin('like this live'))return;if(cur)mq.publish('muhiblive/like/'+cur.id,'1');spawnHeart()}
 function spawnHeart(){const h=document.createElement('div');h.className='heart';h.textContent='❤️';h.style.right=(14+Math.random()*26)+'px';$('stage').appendChild(h);setTimeout(()=>h.remove(),2500)}
@@ -1022,11 +1034,9 @@ function paintHostControls(){
 }
 function toggleMore(){$('morePanel').classList.toggle('on');pokeUi()}
 let uiTimer=null;
-function pokeUi(){const st=$('stage');st.classList.remove('uiHidden');
- clearTimeout(uiTimer);uiTimer=setTimeout(()=>{if(st.classList.contains('on')&&!st.classList.contains('mini'))st.classList.add('uiHidden')},5000)}
+function pokeUi(){const st=$('stage');st.classList.remove('uiHidden');clearTimeout(uiTimer)} /* options hamesha rahenge, auto-hide nahi */
 document.addEventListener('DOMContentLoaded',()=>{const v=$('vid');
- v.addEventListener('click',()=>{const st=$('stage');
-   if(st.classList.contains('uiHidden'))pokeUi();else{st.classList.add('uiHidden');$('morePanel').classList.remove('on')}});});
+ v.addEventListener('click',()=>{pokeUi();$('morePanel').classList.remove('on')});}); /* tap par options band nahi honge */
 function pauseLive(){const t=stream&&stream.getVideoTracks()[0];if(!t)return;
  paused=!paused;t.enabled=!paused;paintHostControls();toast(paused?'Live paused — viewers see a frozen frame':'Live resumed')}
 function toggleCommentsLive(){if(!cur)return;cur.comments=!cur.comments;
@@ -1173,7 +1183,7 @@ function applySenderLimits(call){
 async function checkHealth(){
  const pill=$('healthPill');if(!pill||!cur||!$('stage').classList.contains('on'))return;
  const call=hosting?calls[0]:viewerCall;
- pill.style.display='inline-block';
+ pill.style.display=hosting?'inline-block':'none';if(!hosting)return;
  if(!call||!call.peerConnection){pill.textContent=hosting?'Waiting for viewers':'Connecting…';return}
  try{
   const stats=await call.peerConnection.getStats();
@@ -1263,7 +1273,6 @@ function paintViewerControls(){
  const v=$('vid');
  $('controls').innerHTML=
   (cur&&cur.likes===false?'':ctl(ICON.heart,'Like','like()'))+
-  ctl('<svg viewBox="0 0 24 24"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg>','Shoutout','sendShoutout()')+
   ctl('<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 5V5L8 10H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>',v.muted?'Sound Off':'Sound On','toggleViewerSound()')+
   ctl('<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg>','Share','shareLive()');
 }
