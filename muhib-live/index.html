@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Muhib Live — Go Live</title>
 <meta name="description" content="Muhib Live — watch live, go live with camera or video, live comments, share your live link.">
 <style>
@@ -113,37 +113,104 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .smallnote{font-size:12px;color:var(--mut);line-height:1.5}
 @media(max-width:640px){.hero{border-radius:var(--radius)!important}.presetrow{grid-template-columns:repeat(2,1fr)}}
 </style>
+
+<style id="ml-v3-fix">
+/* Fixed fit: no page zoom, no sideways scroll, no shrink */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+html,body{width:100%;max-width:100%;overflow-x:clip}
+body{font-size:16px;overscroll-behavior-y:none}
+main{width:100%;font-size:var(--fs);padding:18px 14px calc(116px + env(safe-area-inset-bottom))}
+img,video{max-width:100%}
+button{-webkit-appearance:none;appearance:none;flex-shrink:0}
+input,select,textarea{font-size:16px!important} /* 16px stops tap-to-zoom on phones */
+.btn,.ghost,.tab,.dashtabs button,.preset,.loginGate{min-height:46px;font-size:15px;line-height:1.2;white-space:nowrap}
+.btn{padding:12px 22px}.ghost{padding:11px 18px}
+.row>*{min-width:0}
+header{z-index:40;flex-wrap:wrap;gap:10px;padding:12px 14px;border-radius:0}
+.logo{flex:none;white-space:nowrap;font-size:20px}
+.logo i{flex:none}
+.search{display:flex;order:3;flex:1 1 100%;max-width:none;margin:0;min-height:46px;padding:10px 16px}
+.search input{font-size:16px!important}
+#customizeBtn{margin-left:auto}
+@media(max-width:759px){.logo{font-size:19px}.logo i{width:32px;height:32px}.ghost{padding:11px 14px}}
+@media(min-width:760px){header{flex-wrap:nowrap;padding:14px 18px}.search{order:0;flex:1 1 auto;max-width:520px;margin:0 auto}#customizeBtn{margin-left:0}}
+.hero{padding:26px 22px;gap:16px}
+.hero>div{min-width:0;flex:1 1 260px}
+.hero h1{font-size:clamp(28px,6vw,40px)}
+.grid{grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr))}
+.meta>div{min-width:0;flex:1}
+@media(hover:none){.card:hover{transform:none}}
+/* Clean premium texture: soft glow only, no grainy overlay */
+body::before{opacity:calc(var(--tex)*.3);mix-blend-mode:normal;background-image:radial-gradient(rgba(255,255,255,.10) .6px,transparent .7px);background-size:7px 7px;background-position:0 0}
+.sheet{overscroll-behavior:contain}
+.panel{width:min(560px,100%);max-height:94dvh;overscroll-behavior:contain;padding:24px 20px calc(24px + env(safe-area-inset-bottom))}
+.tab,.dashtabs button{white-space:normal;padding:12px 10px}
+.preset{height:auto;min-height:54px;padding:10px 6px;white-space:normal}
+.field input,.field select{min-height:50px}
+.switch input{flex:none;width:22px;height:22px}
+.plus{bottom:calc(18px + env(safe-area-inset-bottom));z-index:30}
+.icon{width:46px;height:46px}
+.controls{bottom:138px;right:12px}
+.chat{bottom:88px;right:72px}
+.composer input{min-height:50px}
+.loginGate{min-width:0}
+.send{width:50px;height:50px}
+.titlebox{bottom:150px}
+.toast{bottom:calc(100px + env(safe-area-inset-bottom));width:max-content;max-width:calc(100vw - 28px)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* Professional sign-in popup */
+#authSheet{align-items:center;padding:14px}
+.authCard{width:min(430px,100%);max-height:94dvh;overflow:auto;background:linear-gradient(165deg,color-mix(in srgb,var(--card) 94%,#fff 5%),var(--bg));border:1px solid var(--line);border-radius:28px;padding:28px 24px calc(24px + env(safe-area-inset-bottom));box-shadow:0 30px 90px rgba(0,0,0,.6);position:relative}
+.authClose{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--txt);font-size:18px}
+.authLogo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;margin-bottom:18px}
+.authLogo i{width:36px;height:36px;border-radius:12px;background:var(--grad);display:grid;place-items:center;font-style:normal;color:#fff}
+.authCard h3{margin:0 0 6px;font-size:24px;letter-spacing:-.4px}
+.authCard p{margin:0 0 18px;color:var(--mut);font-size:15px;line-height:1.45}
+.authTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px;margin-bottom:18px}
+.authTabs button{min-height:44px;border-radius:999px;background:transparent;color:var(--mut);font-weight:800;font-size:15px}
+.authTabs button.sel{background:var(--grad);color:#fff}
+.googleBtn{width:100%;min-height:52px;border-radius:999px;background:#fff;color:#1f1f1f;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;gap:11px;border:1px solid #dadce0}
+.googleBtn svg{width:20px;height:20px;flex:none}
+.orRow{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:13px;font-weight:700;margin:18px 0 4px}
+.orRow::before,.orRow::after{content:"";flex:1;height:1px;background:var(--line)}
+.authCard .field input{min-height:52px;border-radius:16px!important}
+.authPrimary{width:100%;min-height:52px;margin-top:16px;font-size:16px}
+.authError{display:none;background:rgba(255,46,77,.12);border:1px solid rgba(255,46,77,.45);color:#ffb3bf;border-radius:14px;padding:11px 14px;font-size:14px;line-height:1.4;margin-top:14px}
+.authSwitch{text-align:center;color:var(--mut);font-size:14px;margin-top:16px}
+.authSwitch button{background:none;color:var(--txt);font-weight:800;font-size:14px;padding:6px}
+.authPrimary:disabled,.googleBtn:disabled{opacity:.6}
+</style>
 </head><body>
 <header>
  <div class="logo"><i id="logoMark">▶</i><span id="brandName" style="background:none;color:var(--txt);-webkit-text-fill-color:var(--txt)">Muhib</span><span id="brandAccent">Live</span></div>
  <div class="search">⌕<input id="q" placeholder="Search live"></div>
- <button class="ghost" id="customizeBtn" onclick="openSettings()" aria-label="Customize dashboard">🔒 Customize</button><button class="ghost" id="loginBtn">Login with Google</button>
+ <button class="ghost" id="customizeBtn" onclick="openSettings()" aria-label="Customize dashboard">Customize</button><button class="ghost" id="loginBtn">Sign in</button>
 </header>
 <main>
  <section class="hero"><div><h1 id="heroTitle">Watch live. Go live.</h1><p id="heroSub">Camera live or upload a video and stream it live — with live comments.</p></div>
  <button class="btn" id="heroBtn" onclick="openDash()">● Start Live</button></section>
  <h2><span class="dot"></span>Live now <small style="color:var(--mut);font-weight:600">· most viewers first</small></h2>
  <div class="grid" id="grid"></div>
- <div class="empty" id="empty">Abhi koi live nahi chal raha.<br><b style="color:var(--txt)">Neeche + dabao aur pehli live tum start karo.</b></div>
+ <div class="empty" id="empty">No one is live right now.<br><b style="color:var(--txt)">Tap the + button below and start the first live.</b></div>
 </main>
 <button class="plus" onclick="openDash()" aria-label="Go live">+</button>
 
 <div class="sheet" id="dash"><div class="panel">
- <h3>Go Live</h3><p>Apni live set karo, phir Start dabao.</p>
+ <h3>Go Live</h3><p>Set up your live, then tap Start.</p>
  <div class="tabs">
-  <button class="tab sel" id="tabCam" onclick="setMode('cam')">📷 Camera Live</button>
-  <button class="tab" id="tabVid" onclick="setMode('vid')">🎬 Video Upload Live</button>
+  <button class="tab sel" id="tabCam" onclick="setMode('cam')">Camera Live</button>
+  <button class="tab" id="tabVid" onclick="setMode('vid')">Video Upload Live</button>
  </div>
- <div class="field" id="fileField" style="display:none"><label>Video file (cartoon, movie, koi bhi video — loop par live chalegi)</label>
+ <div class="field" id="fileField" style="display:none"><label>Video file (cartoon, movie, or any video — it will stream live on loop)</label>
  <input type="file" id="file" accept="video/*"></div>
- <div class="field"><label>Live title</label><input id="title" maxlength="80" placeholder="e.g. Cartoon Live 🔴"></div>
+ <div class="field"><label>Live title</label><input id="title" maxlength="80" placeholder="e.g. Cartoon Live"></div>
  <div class="row">
   <div class="field"><label>Category</label><select id="cat"><option>Entertainment</option><option>Cartoon</option><option>Gaming</option><option>Music</option><option>News</option><option>Sports</option><option>Talk</option></select></div>
   <div class="field"><label>Quality</label><select id="qual"><option value="720">HD 720p</option><option value="480">Smooth 480p</option><option value="1080">Full HD 1080p</option></select></div>
  </div>
  <div class="switch"><span>Microphone</span><input type="checkbox" id="mic" checked></div>
  <div class="switch"><span>Live comments</span><input type="checkbox" id="commentsOn" checked></div>
- <div class="switch"><span>Front camera se start</span><input type="checkbox" id="front" checked></div>
+ <div class="switch"><span>Start with front camera</span><input type="checkbox" id="front" checked></div>
  <div class="row" style="margin-top:18px"><button class="ghost" onclick="closeDash()">Cancel</button>
  <button class="btn" id="startBtn" onclick="startLive()">● Start Live</button></div>
 </div></div>
@@ -151,7 +218,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 <div id="stage">
  <video id="vid" autoplay playsinline></video>
  <div class="topbar">
-  <span class="livepill">● LIVE</span><span class="vpill" id="vcount">👁 0</span>
+  <span class="livepill">● LIVE</span><span class="vpill" id="vcount">0 watching</span>
   <span style="flex:1"></span>
   <button class="icon" title="Minimize" onclick="toggleMini()"><svg viewBox="0 0 24 24"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/></svg></button>
   <button class="icon" title="Share" onclick="shareLive()"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg></button>
@@ -161,11 +228,33 @@ input[type=range]{width:100%;accent-color:var(--accent)}
  <div class="chat" id="chat"></div>
  <div class="controls" id="controls"></div>
  <div class="composer" id="composer">
-  <button class="loginGate" id="commentLoginBtn" onclick="loginWithGoogle()" style="display:none">🔒 Comment karne ke liye Login with Google</button>
-  <input id="cinput" maxlength="200" placeholder="Comment likho…" onkeydown="if(event.key==='Enter')sendComment()">
+  <button class="loginGate" id="commentLoginBtn" onclick="openAuth('comment')" style="display:none">Sign in to comment</button>
+  <input id="cinput" maxlength="200" placeholder="Write a comment…" onkeydown="if(event.key==='Enter')sendComment()">
   <button class="send" id="sendBtn" onclick="sendComment()">➤</button>
  </div>
 </div>
+
+<div class="sheet" id="authSheet" onclick="if(event.target===this)closeAuth()"><div class="authCard" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+ <button class="authClose" onclick="closeAuth()" aria-label="Close">✕</button>
+ <div class="authLogo"><i>▶</i><span>Muhib&nbsp;Live</span></div>
+ <h3 id="authTitle">Welcome back</h3>
+ <p id="authSub">Sign in to go live, comment, like and open your settings. Watching lives is free without an account.</p>
+ <div class="authTabs">
+  <button id="authTabLogin" class="sel" onclick="setAuthTab('login')">Log in</button>
+  <button id="authTabCreate" onclick="setAuthTab('create')">Create account</button>
+ </div>
+ <button class="googleBtn" id="googleBtn" onclick="loginWithGoogle()">
+  <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+  Continue with Google
+ </button>
+ <div class="orRow">or with email</div>
+ <div class="field" id="authNameField" style="display:none"><label>Your name</label><input id="authName" maxlength="40" autocomplete="name" placeholder="e.g. Muhib"></div>
+ <div class="field"><label>Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
+ <div class="field"><label>Password</label><input id="authPass" type="password" autocomplete="current-password" placeholder="Minimum 8 characters" onkeydown="if(event.key==='Enter')submitAuth()"></div>
+ <div class="authError" id="authError"></div>
+ <button class="btn authPrimary" id="authSubmit" onclick="submitAuth()">Log in</button>
+ <div class="authSwitch" id="authSwitch"></div>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -180,9 +269,9 @@ let user=JSON.parse(localStorage.getItem('ml_user')||'null')||{name:'Guest',avat
 let loggedIn=false;
 const isLoggedIn=()=>loggedIn&&!!user.email;
 function paintAuth(){
- $('loginBtn').textContent=isLoggedIn()?('👤 '+user.name.split(' ')[0]):'Login with Google';
- const cb=$('customizeBtn');if(cb)cb.textContent=isLoggedIn()?'⚙ Customize':'🔒 Customize';
- const hb=$('heroBtn');if(hb&&!window.__mlCfgBtn)hb.textContent=isLoggedIn()?'● Start Live':'🔒 Login karke Live karo';
+ $('loginBtn').textContent=isLoggedIn()?user.name.split(' ')[0]:'Sign in';
+ const cb=$('customizeBtn');if(cb)cb.textContent='Customize';
+ const hb=$('heroBtn');if(hb&&!window.__mlCfgBtn)hb.textContent=isLoggedIn()?'● Start Live':'Sign in to Go Live';
  paintComposer();
 }
 function paintComposer(){
@@ -195,19 +284,67 @@ function paintComposer(){
 }
 function requireLogin(action){
  if(isLoggedIn())return true;
- toast('Pehle Login with Google karo — phir '+(action||'ye feature')+' milega. Bina login sirf live dekh sakte ho.');
- loginWithGoogle();
+ openAuth(action);
  return false;
 }
 async function loginWithGoogle(){
  if(isLoggedIn())return;
+ if(!window.supabase)return authError('Sign-in could not load. Check your internet and try again.');
  const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href.split('#')[0]}});
- if(error)toast('Google login abhi nahi khula: '+error.message);
+ if(error)authError('Google sign-in could not open: '+error.message);
 }
+
+/* Professional sign-in popup: Create account / Log in / Continue with Google */
+let authMode='login';
+function openAuth(action){
+ if(isLoggedIn())return;
+ $('authSub').textContent=action?('Sign in to '+action+'. Watching lives is free without an account.')
+  :'Sign in to go live, comment, like and open your settings. Watching lives is free without an account.';
+ authError('');
+ $('authSheet').classList.add('on');
+ setTimeout(()=>$('authEmail').focus(),80);
+}
+function closeAuth(){$('authSheet').classList.remove('on')}
+function authError(m){const e=$('authError');if(!e)return;e.textContent=m||'';e.style.display=m?'block':'none'}
+function setAuthTab(m){
+ authMode=m;authError('');
+ $('authTabLogin').classList.toggle('sel',m==='login');
+ $('authTabCreate').classList.toggle('sel',m==='create');
+ $('authNameField').style.display=m==='create'?'block':'none';
+ $('authTitle').textContent=m==='create'?'Create your account':'Welcome back';
+ $('authSubmit').textContent=m==='create'?'Create account':'Log in';
+ $('authPass').autocomplete=m==='create'?'new-password':'current-password';
+ $('authSwitch').innerHTML=m==='create'
+  ?'Already have an account? <button onclick="setAuthTab(\'login\')">Log in</button>'
+  :'New to Muhib Live? <button onclick="setAuthTab(\'create\')">Create account</button>';
+}
+async function submitAuth(){
+ const email=$('authEmail').value.trim(),pass=$('authPass').value,name=$('authName').value.trim();
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return authError('Enter a valid email address.');
+ if(pass.length<8)return authError('Password must be at least 8 characters.');
+ if(authMode==='create'&&!name)return authError('Enter your name.');
+ const btn=$('authSubmit');btn.disabled=true;btn.textContent=authMode==='create'?'Creating account…':'Logging in…';
+ try{
+  if(authMode==='create'){
+   const {data,error}=await sb.auth.signUp({email,password:pass,options:{data:{full_name:name}}});
+   if(error)throw error;
+   if(data.session){setAuthUser(data.session.user);closeAuth();toast('Account created — welcome to Muhib Live')}
+   else{setAuthTab('login');authError('Account created. Confirm your email, then log in.')}
+  }else{
+   const {data,error}=await sb.auth.signInWithPassword({email,password:pass});
+   if(error)throw error;
+   setAuthUser(data.user);closeAuth();toast('Welcome back, '+user.name.split(' ')[0]);
+  }
+ }catch(e){authError(e.message||'Sign-in failed. Please try again.')}
+ btn.disabled=false;btn.textContent=authMode==='create'?'Create account':'Log in';
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeAuth();closeDash();if($('settings'))closeSettings()}});
+setAuthTab('login');
 function setAuthUser(u){
  if(u){loggedIn=true;user={name:(u.user_metadata.full_name||u.email.split('@')[0]),email:u.email,avatar:u.user_metadata.avatar_url||''};localStorage.setItem('ml_user',JSON.stringify(user))}
  else{loggedIn=false;user={name:'Guest',avatar:''};localStorage.removeItem('ml_user')}
  paintAuth();
+ if(isLoggedIn())closeAuth();
 }
 /* Google login (same Supabase project as Muhib AI) */
 const sb=window.supabase.createClient('https://skxsksgtadvbsbkksjjp.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNreHNrc2d0YWR2YnNia2tzampwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5OTQ3ODMsImV4cCI6MjExMzU3MDc4M30.HPGrhM_Subr49tPbOSRCQ1BZGbsi8hMdhxzyPrnRtrY');
@@ -216,8 +353,8 @@ sb.auth.getSession().then(({data})=>setAuthUser(data.session&&data.session.user)
 sb.auth.onAuthStateChange((_e,session)=>setAuthUser(session&&session.user));
 paintAuth();
 $('loginBtn').onclick=async()=>{
- if(isLoggedIn()){if(confirm('Logout karna hai?')){await sb.auth.signOut();setAuthUser(null);toast('Logout ho gaya — ab sirf live dekh sakte ho')}return}
- loginWithGoogle();
+ if(isLoggedIn()){if(confirm('Sign out of Muhib Live?')){await sb.auth.signOut();setAuthUser(null);toast('Signed out — you can still watch lives')}return}
+ openAuth();
 };
 /* Presence + comments over public MQTT */
 const clientId='ml'+Math.random().toString(36).slice(2,10);
@@ -238,7 +375,7 @@ function renderRooms(){
  const list=[...rooms.values()].filter(r=>(r.title+r.host+r.cat).toLowerCase().includes(q)).sort((a,b)=>b.viewers-a.viewers);
  $('empty').style.display=list.length?'none':'block';
  $('grid').innerHTML=list.map(r=>`<div class="card" onclick="watch('${r.id}')">
-  <div class="thumb">${r.thumb?`<img src="${r.thumb}">`:''}<span class="badge">● LIVE</span><span class="views">👁 ${r.viewers} watching</span></div>
+  <div class="thumb">${r.thumb?`<img src="${r.thumb}">`:''}<span class="badge">● LIVE</span><span class="views">${r.viewers} watching</span></div>
   <div class="meta"><div class="ava">${r.avatar?`<img src="${r.avatar}">`:esc(r.host[0]||'M')}</div>
   <div style="min-width:0"><b>${esc(r.title)}</b><small>${esc(r.host)} · ${esc(r.cat)}</small></div></div></div>`).join('');
 }
@@ -246,24 +383,24 @@ $('q').oninput=renderRooms;
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Dashboard */
 let mode='cam';
-function openDash(){if(!requireLogin('live start karna'))return;$('dash').classList.add('on')}
+function openDash(){if(!requireLogin('start a live'))return;$('dash').classList.add('on')}
 function closeDash(){$('dash').classList.remove('on')}
 function setMode(m){mode=m;$('tabCam').classList.toggle('sel',m==='cam');$('tabVid').classList.toggle('sel',m==='vid');$('fileField').style.display=m==='vid'?'block':'none'}
 /* Live session */
 let cur=null,hosting=false,peer=null,stream=null,calls=[],facing='user',viewersSeen=new Map(),timers=[],fileUrl=null;
-function openStage(title,host){$('stage').className='on';$('stTitle').textContent=title;$('stHost').textContent=host;$('chat').innerHTML='';$('vcount').textContent='👁 0'}
+function openStage(title,host){$('stage').className='on';$('stTitle').textContent=title;$('stHost').textContent=host;$('chat').innerHTML='';$('vcount').textContent='0 watching'}
 function ctl(icon,label,fn){return `<div class="ctl"><button class="icon" onclick="${fn}">${icon}</button><small>${label}</small></div>`}
 const ICON={flip:'<svg viewBox="0 0 24 24"><path d="M4 8a8 8 0 0 1 14-3l2 2M20 16a8 8 0 0 1-14 3l-2-2"/><path d="M20 3v4h-4M4 21v-4h4"/></svg>',
 mic:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
 heart:'<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg>',
 end:'<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>'};
 async function startLive(){
- if(!requireLogin('live start karna'))return;
+ if(!requireLogin('start a live'))return;
  const title=$('title').value.trim()||(user.name+' is live');
  $('startBtn').textContent='Starting…';$('startBtn').disabled=true;
  try{
   if(mode==='vid'){
-   const f=$('file').files[0];if(!f)throw new Error('Pehle video file choose karo');
+   const f=$('file').files[0];if(!f)throw new Error('Choose a video file first');
    fileUrl=URL.createObjectURL(f);
    const v=$('vid');v.srcObject=null;v.src=fileUrl;v.loop=true;v.muted=false;await v.play();
    stream=v.captureStream?v.captureStream():v.mozCaptureStream();
@@ -273,38 +410,38 @@ async function startLive(){
    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,height:{ideal:h}},audio:$('mic').checked});
    const v=$('vid');v.src='';v.srcObject=stream;v.muted=true;await v.play();
   }
- }catch(e){toast(e.message||'Camera nahi khula — permission do');$('startBtn').textContent='● Start Live';$('startBtn').disabled=false;return}
+ }catch(e){toast(e.message||'Camera could not open — allow camera permission');$('startBtn').textContent='● Start Live';$('startBtn').disabled=false;return}
  const id=Math.random().toString(36).slice(2,9);
  cur={id,title,host:user.name,cat:$('cat').value,avatar:user.avatar||'',viewers:0,ts:Date.now(),thumb:''};
  hosting=true;viewersSeen=new Map();calls=[];
  peer=new Peer('muhiblive-'+id);
  peer.on('connection',conn=>{conn.on('open',()=>{const call=peer.call(conn.peer,stream);calls.push(call)})});
  peer.on('error',e=>toast('Live connection: '+e.type));
- closeDash();openStage(title,user.name+' · tum live ho');
+ closeDash();openStage(title,user.name+' · You are live');
  $('composer').style.display=$('commentsOn').checked?'flex':'none';paintComposer();
  $('controls').innerHTML=ctl(ICON.flip,'Flip','flipCam()')+ctl(ICON.mic,'Mic','toggleMic()')+ctl(ICON.heart,'Like','like()')+
   `<div class="ctl"><button class="icon" style="background:var(--red)" onclick="leaveStage()">${ICON.end}</button><small>End</small></div>`;
  publishRoom();timers.push(setInterval(publishRoom,12000));
- addMsg({name:'Muhib Live',text:'Tum live ho! Share button se link bhejo, log dekh sakenge.'});
+ addMsg({name:'Muhib Live',text:'You are live! Use the Share button to send your live link.'});
  $('startBtn').textContent='● Start Live';$('startBtn').disabled=false;
 }
 function publishRoom(){
  if(!hosting||!cur)return;
  const now=Date.now();for(const[k,t]of viewersSeen)if(now-t>25000)viewersSeen.delete(k);
- cur.viewers=viewersSeen.size;cur.ts=now;$('vcount').textContent='👁 '+cur.viewers;
+ cur.viewers=viewersSeen.size;cur.ts=now;$('vcount').textContent=cur.viewers+' watching';
  try{const v=$('vid'),c=document.createElement('canvas');c.width=320;c.height=180;c.getContext('2d').drawImage(v,0,0,320,180);cur.thumb=c.toDataURL('image/jpeg',.55)}catch(e){}
  mq.publish('muhiblive/rooms/'+cur.id,JSON.stringify(cur),{retain:true,qos:0});
 }
 async function flipCam(){
- if(mode!=='cam')return toast('Flip sirf camera live mein hai');
+ if(mode!=='cam')return toast('Flip is available in camera live only');
  facing=facing==='user'?'environment':'user';
  try{const ns=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});
   const track=ns.getVideoTracks()[0];
   stream.getVideoTracks().forEach(t=>{stream.removeTrack(t);t.stop()});stream.addTrack(track);
   calls.forEach(c=>{const s=c.peerConnection&&c.peerConnection.getSenders().find(s=>s.track&&s.track.kind==='video');if(s)s.replaceTrack(track)});
- }catch(e){toast('Doosra camera nahi khula')}
+ }catch(e){toast('The other camera could not open')}
 }
-function toggleMic(){const a=stream&&stream.getAudioTracks()[0];if(a){a.enabled=!a.enabled;toast(a.enabled?'Mic on':'Mic off')}else toast('Mic nahi hai')}
+function toggleMic(){const a=stream&&stream.getAudioTracks()[0];if(a){a.enabled=!a.enabled;toast(a.enabled?'Mic on':'Mic off')}else toast('No microphone is available')}
 function watch(id){
  const r=rooms.get(id);
  cur=r||{id,title:'Live',host:'',cat:''};hosting=false;
@@ -315,22 +452,22 @@ function watch(id){
  peer=new Peer();
  peer.on('open',()=>{
   const conn=peer.connect('muhiblive-'+id);
-  conn.on('error',()=>toast('Live se connect nahi hua'));
+  conn.on('error',()=>toast('Could not connect to this live'));
  });
  peer.on('call',call=>{call.answer();call.on('stream',s=>{const v=$('vid');v.srcObject=s;v.play().catch(()=>{v.muted=true;v.play()})})});
- peer.on('error',e=>toast(e.type==='peer-unavailable'?'Ye live khatam ho chuki hai':'Connection: '+e.type));
+ peer.on('error',e=>toast(e.type==='peer-unavailable'?'This live has ended':'Connection: '+e.type));
  const beat=()=>mq.publish('muhiblive/view/'+id+'/'+clientId,'1');
  beat();timers.push(setInterval(beat,10000));
- timers.push(setInterval(()=>{const r2=rooms.get(id);if(r2)$('vcount').textContent='👁 '+r2.viewers},4000));
+ timers.push(setInterval(()=>{const r2=rooms.get(id);if(r2)$('vcount').textContent=r2.viewers+' watching'},4000));
 }
 function addMsg(m){const d=document.createElement('div');d.className='msg';d.innerHTML='<b>'+esc(m.name)+'</b>'+esc(m.text);const c=$('chat');c.appendChild(d);while(c.children.length>40)c.firstChild.remove()}
-function sendComment(){if(!requireLogin('comment karna'))return;const i=$('cinput'),t=i.value.trim();if(!t||!cur)return;i.value='';mq.publish('muhiblive/chat/'+cur.id,JSON.stringify({name:user.name,text:t}))}
-function like(){if(!requireLogin('like karna'))return;if(cur)mq.publish('muhiblive/like/'+cur.id,'1');spawnHeart()}
+function sendComment(){if(!requireLogin('comment'))return;const i=$('cinput'),t=i.value.trim();if(!t||!cur)return;i.value='';mq.publish('muhiblive/chat/'+cur.id,JSON.stringify({name:user.name,text:t}))}
+function like(){if(!requireLogin('like this live'))return;if(cur)mq.publish('muhiblive/like/'+cur.id,'1');spawnHeart()}
 function spawnHeart(){const h=document.createElement('div');h.className='heart';h.textContent='❤️';h.style.right=(14+Math.random()*26)+'px';$('stage').appendChild(h);setTimeout(()=>h.remove(),2500)}
 function shareLive(){
  if(!cur)return;const url=location.href.split('?')[0]+'?live='+cur.id;
  if(navigator.share)navigator.share({title:cur.title+' — Muhib Live',url}).catch(()=>{});
- else navigator.clipboard.writeText(url).then(()=>toast('Live link copy ho gaya: '+url));
+ else navigator.clipboard.writeText(url).then(()=>toast('Live link copied'));
 }
 function toggleMini(){$('stage').classList.toggle('mini')}
 function leaveStage(){
@@ -345,8 +482,8 @@ renderRooms();
 </script>
 <!-- ML_CUSTOMIZE_V2 -->
 <div class="sheet" id="settings"><div class="panel">
- <h3>Dashboard — Customize</h3><p>Har cheez editable hai. Change karte hi live apply hoga aur is device par save rahega.</p>
- <div class="dashtabs"><button class="sel" onclick="setTab(this,'tabTheme')">🎨 Theme</button><button onclick="setTab(this,'tabText')">✏️ Text</button><button onclick="setTab(this,'tabProfile')">👤 Profile</button></div>
+ <h3>Dashboard — Customize</h3><p>Everything is editable. Changes apply instantly and are saved on this device.</p>
+ <div class="dashtabs"><button class="sel" onclick="setTab(this,'tabTheme')">Theme</button><button onclick="setTab(this,'tabText')">Text</button><button onclick="setTab(this,'tabProfile')">Profile</button></div>
 
  <div id="tabTheme">
   <div class="field"><label>Premium color presets</label><div class="presetrow" id="presets"></div></div>
@@ -358,11 +495,11 @@ renderRooms();
    <div class="field"><label>Text color</label><input type="color" id="cTxt"></div>
    <div class="field"><label>Border / line</label><input type="color" id="cLine"></div>
   </div>
-  <div class="field"><label>Curved corners — <span id="vRadius"></span>px</label><input type="range" id="rRadius" min="8" max="42" step="1"></div>
-  <div class="field"><label>Premium texture — <span id="vTex"></span>%</label><input type="range" id="rTex" min="0" max="100" step="1"></div>
-  <div class="field"><label>Glass blur — <span id="vBlur"></span>px</label><input type="range" id="rBlur" min="0" max="30" step="1"></div>
-  <div class="field"><label>Glow — <span id="vGlow"></span>%</label><input type="range" id="rGlow" min="0" max="100" step="1"></div>
-  <div class="field"><label>Font size — <span id="vFs"></span>px</label><input type="range" id="rFs" min="13" max="20" step="1"></div>
+  <div class="field"><label>Curved corners — <span id="vRadius"></span>px</label><input type="range" id="rRadius" min="10" max="32" step="1"></div>
+  <div class="field"><label>Premium texture — <span id="vTex"></span>%</label><input type="range" id="rTex" min="0" max="40" step="1"></div>
+  <div class="field"><label>Glass blur — <span id="vBlur"></span>px</label><input type="range" id="rBlur" min="0" max="20" step="1"></div>
+  <div class="field"><label>Glow — <span id="vGlow"></span>%</label><input type="range" id="rGlow" min="0" max="60" step="1"></div>
+  <div class="field"><label>Font size — <span id="vFs"></span>px</label><input type="range" id="rFs" min="15" max="18" step="1"></div>
  </div>
 
  <div id="tabText" style="display:none">
@@ -388,10 +525,10 @@ renderRooms();
   <div class="switch"><span>Microphone default ON</span><input type="checkbox" id="pMic"></div>
   <div class="switch"><span>Comments default ON</span><input type="checkbox" id="pComments"></div>
   <div class="switch"><span>Front camera default</span><input type="checkbox" id="pFront"></div>
-  <p class="smallnote">Note: Ye customization is device/browser mein save hoti hai. Google login wala naam login ke baad profile se aata hai.</p>
+  <p class="smallnote">Note: Customization is saved in this browser on this device. Your account name comes from your signed-in profile.</p>
  </div>
 
- <div class="row" style="margin-top:18px"><button class="ghost" onclick="resetSettings()">Reset default</button><button class="btn" onclick="closeSettings()">Done ✓</button></div>
+ <div class="row" style="margin-top:18px"><button class="ghost" onclick="resetSettings()">Reset to default</button><button class="btn" onclick="closeSettings()">Done ✓</button></div>
 </div></div>
 <script>
 const ML_PRESETS=[
@@ -403,10 +540,14 @@ const ML_PRESETS=[
  {n:'Clean Light',a:'#e11d48',b:'#f97316',bg:'#f4f5f8',card:'#ffffff',txt:'#141722',line:'#dde1ea'},
  {n:'Sky Light',a:'#0284c7',b:'#06b6d4',bg:'#eef7fc',card:'#ffffff',txt:'#0c2436',line:'#cfe5f2'},
  {n:'Mono Pro',a:'#f5f5f5',b:'#8a8a8a',bg:'#050505',card:'#141414',txt:'#ffffff',line:'#2b2b2b'}];
-const ML_DEF={preset:0,a:'#ff2e4d',b:'#ff7a18',bg:'#07080d',card:'#12141d',txt:'#f4f5fa',line:'#232635',radius:26,tex:55,blur:16,glow:45,fs:16,brand:'Muhib',brand2:'Live',logo:'▶',btn:'● Start Live',hero:'Watch live. Go live.',sub:'Camera live or upload a video and stream it live — with live comments.',search:'Search live',defTitle:'',defCat:'Entertainment',defQual:'720',mic:true,comments:true,front:true};
+const ML_DEF={preset:0,a:'#ff2e4d',b:'#ff7a18',bg:'#07080d',card:'#12141d',txt:'#f4f5fa',line:'#232635',radius:22,tex:18,blur:10,glow:25,fs:16,brand:'Muhib',brand2:'Live',logo:'▶',btn:'● Start Live',hero:'Watch live. Go live.',sub:'Camera live or upload a video and stream it live — with live comments.',search:'Search live',defTitle:'',defCat:'Entertainment',defQual:'720',mic:true,comments:true,front:true};
 let cfg={...ML_DEF,...JSON.parse(localStorage.getItem('ml_cfg')||'{}')};
+if(!localStorage.getItem('ml_cfg_v3')){cfg.tex=Math.min(cfg.tex,18);cfg.blur=Math.min(cfg.blur,10);cfg.glow=Math.min(cfg.glow,25);cfg.radius=Math.min(Math.max(cfg.radius,16),26);cfg.fs=16;localStorage.setItem('ml_cfg',JSON.stringify(cfg));localStorage.setItem('ml_cfg_v3','1')}
 function saveCfg(){localStorage.setItem('ml_cfg',JSON.stringify(cfg))}
 function applyCfg(){
+ cfg.radius=Math.min(Math.max(+cfg.radius||22,10),32);cfg.tex=Math.min(Math.max(+cfg.tex||0,0),40);
+ cfg.blur=Math.min(Math.max(+cfg.blur||0,0),20);cfg.glow=Math.min(Math.max(+cfg.glow||0,0),60);
+ cfg.fs=Math.min(Math.max(+cfg.fs||16,15),18);
  const r=document.documentElement.style;
  r.setProperty('--accent',cfg.a);r.setProperty('--accent2',cfg.b);r.setProperty('--red',cfg.a);
  r.setProperty('--grad',`linear-gradient(135deg,${cfg.a},${cfg.b})`);
@@ -414,7 +555,7 @@ function applyCfg(){
  r.setProperty('--mut',cfg.txt+'99');r.setProperty('--radius',cfg.radius+'px');r.setProperty('--tex',cfg.tex/100);
  r.setProperty('--blur',cfg.blur+'px');r.setProperty('--glow',cfg.glow/100);r.setProperty('--fs',cfg.fs+'px');
  $('brandName').textContent=cfg.brand;$('brandAccent').textContent=cfg.brand2;$('logoMark').textContent=cfg.logo;
- $('heroTitle').textContent=cfg.hero;$('heroSub').textContent=cfg.sub;$('heroBtn').textContent=isLoggedIn()?cfg.btn:'🔒 Login karke Live karo';
+ $('heroTitle').textContent=cfg.hero;$('heroSub').textContent=cfg.sub;$('heroBtn').textContent=isLoggedIn()?cfg.btn:'Sign in to Go Live';
  $('q').placeholder=cfg.search;document.title=cfg.brand+' '+cfg.brand2+' — Go Live';
  if(cfg.defTitle&&!$('title').value)$('title').value=cfg.defTitle;
  $('cat').value=cfg.defCat;$('qual').value=cfg.defQual;
@@ -433,10 +574,10 @@ function paintSettings(){
  if($('pMic')){$('pMic').checked=cfg.mic;$('pComments').checked=cfg.comments;$('pFront').checked=cfg.front}
  document.querySelectorAll('.preset').forEach((el,i)=>el.classList.toggle('sel',i===cfg.preset));
 }
-function openSettings(){if(!requireLogin('settings / customize'))return;$('settings').classList.add('on');paintSettings()}
-function closeSettings(){$('settings').classList.remove('on');toast('Settings save ho gayi ✓')}
+function openSettings(){if(!requireLogin('open settings'))return;$('settings').classList.add('on');paintSettings()}
+function closeSettings(){$('settings').classList.remove('on');toast('Settings saved')}
 function setTab(btn,id){['tabTheme','tabText','tabProfile'].forEach(x=>$(x).style.display=x===id?'block':'none');btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b===btn))}
-function resetSettings(){cfg={...ML_DEF};saveCfg();applyCfg();toast('Default theme wapas aa gaya')}
+function resetSettings(){cfg={...ML_DEF};saveCfg();applyCfg();toast('Default theme restored')}
 $('presets').innerHTML=ML_PRESETS.map((p,i)=>`<button class="preset" style="background:linear-gradient(135deg,${p.a},${p.b})" onclick="usePreset(${i})">${p.n}</button>`).join('');
 function usePreset(i){const p=ML_PRESETS[i];cfg={...cfg,preset:i,a:p.a,b:p.b,bg:p.bg,card:p.card,txt:p.txt,line:p.line};saveCfg();applyCfg()}
 [['cAccent','a'],['cAccent2','b'],['cBg','bg'],['cCard','card'],['cTxt','txt'],['cLine','line']].forEach(([id,k])=>$(id).oninput=e=>{cfg[k]=e.target.value;cfg.preset=-1;saveCfg();applyCfg()});
