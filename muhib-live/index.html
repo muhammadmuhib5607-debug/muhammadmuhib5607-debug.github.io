@@ -317,6 +317,7 @@ header{gap:8px}
  <div class="previewWrap" id="previewWrap"><video id="preview" autoplay playsinline muted></video><span class="pvTag" id="pvTag">Camera preview — tap Test Camera</span></div>
  <div class="row"><button class="ghost" id="testBtn" onclick="testDevices()">Test Camera & Mic</button><button class="ghost" onclick="stopPreview()">Stop Preview</button></div>
  <div class="micMeter" aria-label="Microphone level"><i id="micLevel"></i></div>
+<div class="row" style="margin-top:10px"><button class="ghost" onclick="soundCheck()">Sound Check</button><span class="smallnote" id="soundCheckOut" style="align-self:center">Tap Sound Check — mic level and speaker test.</span></div>
  <p style="margin:10px 0 14px;font-size:13px">Check your DP, camera, mic and settings below, then tap Start Live — you go on air instantly.</p>
  <div class="tabs">
   <button class="tab sel" id="tabCam" onclick="setMode('cam')">Camera Live</button>
@@ -325,7 +326,9 @@ header{gap:8px}
  <div class="field" id="fileField" style="display:none"><label>Video file (cartoon, movie, or any video — it will stream live on loop)</label>
  <input type="file" id="file" accept="video/*" onchange="onVideoFile()">
  <div class="smallnote" id="fileInfo" style="margin-top:8px">No size limit — heavy videos work too. The file is not uploaded; it streams live straight from your phone, so there is no waiting.</div>
- <div class="field"><label>Video volume — <span id="vVidVol">100</span>%</label><input type="range" id="vidVol" min="0" max="150" step="5" value="100" oninput="document.getElementById('vVidVol').textContent=this.value;if(window.__vidGain)__vidGain.gain.value=this.value/100"></div></div>
+ <div class="switch"><span>Hear movie on my phone</span><input type="checkbox" id="hearMovie" onchange="applyHearMovie()"></div>
+<div class="switch"><span>Auto-duck: movie sound lowers when I speak</span><input type="checkbox" id="duckOn" checked></div>
+<div class="field"><label>Movie sound — <span id="vVidVol">100</span>%</label><input type="range" id="vidVol" min="0" max="150" step="5" value="100" oninput="document.getElementById('vVidVol').textContent=this.value;if(window.__vidGain)__vidGain.gain.value=this.value/100"></div></div>
  <div class="field"><label>Live title</label><input id="title" maxlength="80" placeholder="e.g. Cartoon Live"></div>
  <div class="field"><label>Description</label><textarea id="desc" maxlength="300" rows="2" placeholder="Tell viewers what this live is about"></textarea></div>
  <div class="field"><label>Tags (comma separated)</label><input id="tags" maxlength="120" placeholder="cartoon, fun, urdu"></div>
@@ -368,7 +371,12 @@ header{gap:8px}
   <button class="icon" title="Close" onclick="leaveStage()"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
  </div>
  <div class="titlebox"><div class="hostbar"><span class="ava" id="stAvatar">M</span><div><b id="stTitle"></b><div id="stHost"></div></div></div></div>
- <div class="chat" id="chat"></div>
+ <div id="hypeBar"><span id="hypeLabel">HYPE</span><div class="hypeTrack"><i id="hypeFill"></i></div><b id="hypeNum">0</b></div>
+<div id="captionBox"></div>
+<div id="shoutBox"></div>
+<div id="pollBox"></div>
+<button id="soundBtn" onclick="enableSound()">🔊 Tap for Sound</button>
+<div class="chat" id="chat"></div>
  <div class="controls" id="controls"></div>
  <div id="morePanel"></div>
  <div class="composer" id="composer">
@@ -523,14 +531,15 @@ $('loginBtn').onclick=async()=>{
 const clientId='ml'+Math.random().toString(36).slice(2,10);
 const mq=window.mqtt?mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clientId,keepalive:30}):{on(){},publish(){},subscribe(){},connected:false};
 const rooms=new Map();
-mq.on('connect',()=>{mq.subscribe('muhiblive/rooms/+');const r=new URLSearchParams(location.search).get('live');if(r&&!joinedFromLink){joinedFromLink=true;setTimeout(()=>watch(r),600)}});
+mq.on('connect',()=>{mq.subscribe(['muhiblive/rooms/+','muhiblive/chat/+','muhiblive/like/+','muhiblive/view/+/+','muhiblive/poll/+','muhiblive/vote/+/+','muhiblive/shout/+','muhiblive/caption/+']);const r=new URLSearchParams(location.search).get('live');if(r&&!joinedFromLink){joinedFromLink=true;setTimeout(()=>watch(r),600)}});
 let joinedFromLink=false;
 mq.on('message',(topic,payload)=>{
  const parts=topic.split('/');
  if(parts[1]==='rooms'){try{const r=JSON.parse(payload.toString());if(r&&r.id&&Date.now()-r.ts<45000)rooms.set(r.id,r);else rooms.delete(parts[2])}catch(e){rooms.delete(parts[2])}renderRooms()}
  if(parts[1]==='chat'&&cur&&parts[2]===cur.id){try{commentTotal++;addMsg(JSON.parse(payload.toString()))}catch(e){}}
  if(parts[1]==='like'&&cur&&parts[2]===cur.id){likeTotal++;updateStats();spawnHeart()}
- if(parts[1]==='view'&&hosting&&parts[2]===cur.id){viewersSeen.set(parts[3],Date.now())}
+ if(parts[1]==='view'&&hosting&&cur&&parts[2]===cur.id){viewersSeen.set(parts[3],Date.now())}
+ if(cur&&parts[2]===cur.id&&window.__mlTrend)__mlTrend(parts,payload.toString());
 });
 setInterval(()=>{let ch=false;for(const[id,r]of rooms)if(Date.now()-r.ts>45000){rooms.delete(id);ch=true}if(ch)renderRooms()},8000);
 function renderRooms(){
@@ -559,13 +568,14 @@ end:'<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>'};
 async function startLive(){
  if(!requireLogin('start a live'))return;
  const title=$('title').value.trim()||(user.name+' is live');
+ await ensureVoiceCtx();
  $('startBtn').textContent='Starting…';$('startBtn').disabled=true;
  try{
   if(mode==='vid'){
    const f=$('file').files[0];if(!f)throw new Error('Choose a video file first');
    stopPreview();
    fileUrl=URL.createObjectURL(f);
-   const v=$('vid');v.srcObject=null;v.src=fileUrl;v.loop=true;v.muted=true;v.preload='auto';
+   const v=$('vid');v.srcObject=null;v.src=fileUrl;v.loop=true;v.muted=false;v.volume=$('hearMovie')&&$('hearMovie').checked?0.85:0;v.preload='auto';
    await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=()=>rej(new Error('This video file could not open'));setTimeout(res,8000)});
    await v.play();
    const vs=v.captureStream?v.captureStream():v.mozCaptureStream();
@@ -577,28 +587,31 @@ async function startLive(){
      cv.width=Math.round(v.videoWidth*scale/2)*2;cv.height=maxH;
      const cx=cv.getContext('2d',{alpha:false});
      const draw=()=>{try{cx.drawImage(v,0,0,cv.width,cv.height)}catch(e){}};
-     draw();drawTimer=setInterval(draw,33);
+     draw();
+     if(v.requestVideoFrameCallback){const step=()=>{draw();if(hosting||mode==='vid')v.requestVideoFrameCallback(step)};v.requestVideoFrameCallback(step)}
+     else drawTimer=setInterval(draw,33);
      vTrack=cv.captureStream(30).getVideoTracks()[0];
      toast('Heavy video set to '+maxH+'p for smooth live — no lag');
    }
    stream=new MediaStream([vTrack]);
    /* Mix video sound + mic into one clean audio track */
    try{
+     if(!voiceCtx||voiceCtx.state!=='running')throw new Error('audioctx');
      const ms=await navigator.mediaDevices.getUserMedia({audio:micConstraints()});
      const micT=ms.getAudioTracks()[0];
      const vidAudio=vs.getAudioTracks()[0];
      if(vidAudio&&micT){
        voiceCtx=voiceCtx||new (window.AudioContext||window.webkitAudioContext)({sampleRate:48000});
        if(voiceCtx.state==='suspended')voiceCtx.resume().catch(()=>{});
-       const dest=voiceCtx.createMediaStreamDestination();
+       const dest=voiceCtx.createMediaStreamDestination();window.__mixDest=dest;
        const vg=voiceCtx.createGain();vg.gain.value=(+$('vidVol').value)/100;window.__vidGain=vg;
        voiceCtx.createMediaStreamSource(new MediaStream([vidAudio])).connect(vg);vg.connect(dest);
-       const mg=voiceCtx.createGain();mg.gain.value=1;
+       const mg=voiceCtx.createGain();mg.gain.value=(+$('micVol').value)/100;
        voiceCtx.createMediaStreamSource(new MediaStream([micT])).connect(mg);mg.connect(dest);
        const mixed=dest.stream.getAudioTracks()[0];mixed.enabled=$('mic').checked||true;
        stream.addTrack(mixed);rawMicTrack=micT;processedTrack=mixed;
        /* mic toggle controls mic gain, video sound keeps playing */
-       window.__micGainNode=mg;
+       window.__micGainNode=mg;startDucking(micT,vg);
      }else if(micT){micT.enabled=$('mic').checked;stream.addTrack(micT)}
      else if(vidAudio)stream.addTrack(vidAudio);
    }catch(e){const va=vs.getAudioTracks()[0];if(va)stream.addTrack(va)}
@@ -746,8 +759,8 @@ function watch(id){
  cur=r||{id,title:'Live',host:'',cat:''};hosting=false;
  openStage(cur.title,cur.host);$('stAvatar').innerHTML=cur.avatar?`<img src="${esc(cur.avatar)}" referrerpolicy="no-referrer" onerror="this.remove()">`:esc((cur.host||'M')[0].toUpperCase());if(cur.desc)addMsg({name:cur.host,text:cur.desc});
  $('composer').style.display=cur.comments===false?'none':'flex';paintComposer();
- $('controls').innerHTML=cur.likes===false?'':ctl(ICON.heart,'Like','like()');
- $('vid').muted=false;$('vid').src='';
+ paintViewerControls();
+ $('vid').muted=false;$('vid').volume=1;$('vid').src='';
  if(typeof Peer==='undefined')return toast('Live connection could not load — check internet and try again');
  peer=new Peer();
  peer.on('open',()=>{
@@ -755,8 +768,11 @@ function watch(id){
   conn.on('error',()=>toast('Could not connect to this live'));
  });
  peer.on('call',call=>{call.answer();viewerCall=call;
-  try{call.peerConnection.getReceivers().forEach(r=>{if('playoutDelayHint' in r)r.playoutDelayHint=0;if('jitterBufferTarget' in r)r.jitterBufferTarget=0})}catch(e){}
-  call.on('stream',s=>{const v=$('vid');v.srcObject=s;lastFrameAt=Date.now();v.play().catch(()=>{v.muted=true;v.play()})})});
+  lowDelay(call);
+  call.on('stream',s=>{const v=$('vid');v.srcObject=s;lastFrameAt=Date.now();lowDelay(call);
+   if(!s.getAudioTracks().length)toast('This live has no audio track from the streamer');
+   v.muted=false;v.volume=1;
+   v.play().then(()=>paintSoundBtn()).catch(()=>{v.muted=true;v.play().catch(()=>{});paintSoundBtn();toast('Tap Tap for Sound to hear the live')})})});
  const vEl=$('vid');vEl.ontimeupdate=()=>{lastFrameAt=Date.now()};
  timers.push(setInterval(()=>{if(!hosting&&cur&&lastFrameAt&&Date.now()-lastFrameAt>9000&&Date.now()-lastReconnect>15000){
    lastReconnect=Date.now();toast('Connection slow — reconnecting for smooth video…');const id2=cur.id;leaveStage();watch(id2)}},3000));
@@ -776,7 +792,7 @@ function shareLive(){
 }
 function toggleMini(){$('stage').classList.toggle('mini')}
 function leaveStage(){
- timers.forEach(clearInterval);timers=[];if(drawTimer){clearInterval(drawTimer);drawTimer=null}window.__micGainNode=null;window.__vidGain=null;$('healthPill').style.display='none';
+ timers.forEach(clearInterval);timers=[];if(drawTimer){clearInterval(drawTimer);drawTimer=null}window.__micGainNode=null;window.__vidGain=null;window.__mixDest=null;stopDucking();stopCaptions();resetTrend();$('soundBtn').style.display='none';$('healthPill').style.display='none';
  if(hosting&&cur)mq.publish('muhiblive/rooms/'+cur.id,'',{retain:true});
  if(peer)peer.destroy();peer=null;
  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
@@ -981,6 +997,7 @@ function stopMicMeter(){if(micTimer)clearInterval(micTimer);micTimer=null;
  if(micCtx)micCtx.close().catch(()=>{});micCtx=null;
  const bar=$('micLevel');if(bar)bar.style.width='0'}
 function stopPreview(){stopMicMeter();
+ if(rawMicTrack&&!hosting){try{rawMicTrack.stop()}catch(e){}rawMicTrack=null;processedTrack=null;voiceNodes=null}
  if(previewStream){previewStream.getTracks().forEach(t=>t.stop());previewStream=null}
  const pv=$('preview');if(pv)pv.srcObject=null;
  if($('pvTag'))$('pvTag').textContent='Camera preview — tap Test Camera';}
@@ -998,7 +1015,10 @@ function paintHostControls(){
   hostCtl('<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>',paused?'Resume':'Pause','pauseLive()',paused)+
   hostCtl('<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>',cur&&cur.comments?'Chat On':'Chat Off','toggleCommentsLive()',!(cur&&cur.comments))+
   hostCtl('<svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>','Full','fullScreenLive()')+
-  hostCtl('<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 4 10c-.7.6-1 1.3-1 2h-6c0-.7-.3-1.4-1-2a6 6 0 0 1 4-10z"/></svg>','Torch','toggleTorch()');
+  hostCtl('<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 4 10c-.7.6-1 1.3-1 2h-6c0-.7-.3-1.4-1-2a6 6 0 0 1 4-10z"/></svg>','Torch','toggleTorch()')+
+  hostCtl('<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>','Poll','createPoll()')+
+  hostCtl('<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h4M7 15h7M14 12h3"/></svg>',captionsOn?'CC On':'CC Off','toggleCaptions()',!captionsOn)+
+  hostCtl('<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 5V5L8 10H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>','Cheer','playCheer()');
 }
 function toggleMore(){$('morePanel').classList.toggle('on');pokeUi()}
 let uiTimer=null;
@@ -1080,8 +1100,8 @@ function processMicInStream(ms){
  const raw=ms.getAudioTracks()[0];
  if(!raw||raw===processedTrack)return ms;
  try{
-  voiceCtx=voiceCtx||new (window.AudioContext||window.webkitAudioContext)({sampleRate:48000});
-  if(voiceCtx.state==='suspended')voiceCtx.resume().catch(()=>{});
+  voiceCtx=voiceCtx||new (window.AudioContext||window.webkitAudioContext)({sampleRate:48000,latencyHint:'interactive'});
+  if(voiceCtx.state!=='running'){voiceCtx.resume().catch(()=>{});return ms}
   const src=voiceCtx.createMediaStreamSource(new MediaStream([raw]));
   const hp=voiceCtx.createBiquadFilter();hp.type='highpass';hp.Q.value=.7;
   const bass=voiceCtx.createBiquadFilter();bass.type='lowshelf';bass.frequency.value=220;
@@ -1089,7 +1109,7 @@ function processMicInStream(ms){
   const comp=voiceCtx.createDynamicsCompressor();
   comp.attack.value=.004;comp.release.value=.18;comp.knee.value=18;
   const gain=voiceCtx.createGain();
-  const dest=voiceCtx.createMediaStreamDestination();
+  const dest=voiceCtx.createMediaStreamDestination();window.__mixDest=dest;
   src.connect(hp);hp.connect(bass);bass.connect(presence);presence.connect(comp);comp.connect(gain);gain.connect(dest);
   voiceNodes={src,hp,bass,presence,comp,gain,dest};
   rawMicTrack=raw;
@@ -1174,4 +1194,204 @@ async function checkHealth(){
 }
 setInterval(checkHealth,4000);
 </script>
+<style>
+#soundBtn{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:8;display:none;background:linear-gradient(135deg,var(--a,#ff2e4d),var(--b,#ff7a18));color:#fff;font-weight:800;font-size:17px;padding:16px 26px;border-radius:999px;box-shadow:0 14px 40px rgba(0,0,0,.55);animation:pulseS 1.2s ease-in-out infinite}
+@keyframes pulseS{50%{transform:translate(-50%,-50%) scale(1.06)}}
+#hypeBar{position:absolute;left:12px;right:12px;top:calc(108px + env(safe-area-inset-top));z-index:4;display:none;align-items:center;gap:8px;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 12px;color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em}
+#hypeBar.on{display:flex}
+.hypeTrack{flex:1;height:8px;background:rgba(255,255,255,.2);border-radius:99px;overflow:hidden}
+#hypeFill{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff2e4d,#ff7a18,#ffd166);transition:width .35s}
+#captionBox{position:absolute;left:14px;right:14px;top:calc(152px + env(safe-area-inset-top));z-index:4;display:none;text-align:center;color:#fff;font-weight:700;font-size:17px;text-shadow:0 2px 8px #000;background:rgba(0,0,0,.45);border-radius:14px;padding:8px 12px}
+#shoutBox{position:absolute;left:50%;top:30%;transform:translateX(-50%);z-index:7;display:none;background:linear-gradient(135deg,#ff2e4d,#ff7a18);color:#fff;font-weight:800;padding:14px 22px;border-radius:20px;box-shadow:0 16px 44px rgba(0,0,0,.5);text-align:center;max-width:86vw;animation:shoutIn .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes shoutIn{from{transform:translateX(-50%) scale(.6);opacity:0}}
+#pollBox{position:absolute;left:12px;right:12px;bottom:calc(268px + env(safe-area-inset-bottom));z-index:6;display:none;background:rgba(10,12,20,.82);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:14px;color:#fff}
+#pollBox b{display:block;margin-bottom:10px;font-size:15px}
+#pollBox button{display:block;width:100%;text-align:left;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:12px 14px;margin-top:8px;font-weight:700;position:relative;overflow:hidden}
+#pollBox button i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(255,46,77,.55),rgba(255,122,24,.55));z-index:0}
+#pollBox button span{position:relative;z-index:1;display:flex;justify-content:space-between}
+#stage.mini #hypeBar,#stage.mini #pollBox,#stage.mini #captionBox,#stage.mini #soundBtn{display:none!important}
+#stage.uiHidden #hypeBar{opacity:0;pointer-events:none}
+#morePanel{z-index:9}#morePanel.on{display:grid!important;grid-template-columns:1fr 1fr;gap:6px;width:168px;padding:10px 6px}
+#morePanel .ctl{max-width:none}
+#morePanel .ctl .icon{width:42px;height:42px}
+</style>
+<script>
+/* ML v5: awaz guarantee + low delay + trend features (Hype, Poll, Shoutout, Captions, Cheer) */
+async function ensureVoiceCtx(){
+ try{
+  voiceCtx=voiceCtx||new (window.AudioContext||window.webkitAudioContext)({sampleRate:48000,latencyHint:'interactive'});
+  if(voiceCtx.state!=='running')await voiceCtx.resume();
+ }catch(e){}
+ return voiceCtx&&voiceCtx.state==='running';
+}
+document.addEventListener('pointerdown',()=>{if(voiceCtx&&voiceCtx.state!=='running')voiceCtx.resume().catch(()=>{})},{passive:true});
+function applyHearMovie(){const v=$('vid');if(mode==='vid'&&hosting){v.muted=false;v.volume=$('hearMovie').checked?0.85:0}}
+async function soundCheck(){
+ const out=$('soundCheckOut');out.textContent='Checking mic… speak now';
+ await ensureVoiceCtx();
+ try{
+  if(!previewStream||!previewStream.getAudioTracks().length)await testDevices(true);
+  const track=(previewStream&&previewStream.getAudioTracks()[0])||rawMicTrack;
+  if(!track){out.textContent='Mic not open — allow mic permission, then tap again.';return}
+  const ctx=voiceCtx||new (window.AudioContext||window.webkitAudioContext)();
+  const an=ctx.createAnalyser();an.fftSize=512;
+  ctx.createMediaStreamSource(new MediaStream([rawMicTrack||track])).connect(an);
+  const data=new Uint8Array(an.frequencyBinCount);let peak=0;const t0=Date.now();
+  await new Promise(res=>{const iv=setInterval(()=>{an.getByteFrequencyData(data);
+    peak=Math.max(peak,data.reduce((a,b)=>a+b,0)/data.length);
+    if(Date.now()-t0>2200){clearInterval(iv);res()}},80)});
+  const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;g.gain.value=.06;
+  o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.35);
+  out.textContent=peak>4?('Voice ready — mic level '+Math.round(peak)+' ✓ Viewers will hear you.')
+                         :'Mic level is very low — speak closer to the phone and check Mic On.';
+ }catch(e){out.textContent='Sound check could not run — allow mic permission.'}
+}
+function lowDelay(call){
+ try{call.peerConnection.getReceivers().forEach(r=>{
+  try{if('playoutDelayHint' in r)r.playoutDelayHint=0}catch(e){}
+  try{if('jitterBufferTarget' in r)r.jitterBufferTarget=r.track&&r.track.kind==='audio'?20:40}catch(e){}
+ })}catch(e){}
+}
+function paintSoundBtn(){
+ const b=$('soundBtn'),v=$('vid');
+ b.style.display=(!hosting&&cur&&v.muted)?'block':'none';
+}
+function enableSound(){const v=$('vid');v.muted=false;v.volume=1;v.play().catch(()=>{});paintSoundBtn();paintViewerControls();toast('Sound on')}
+function toggleViewerSound(){const v=$('vid');v.muted=!v.muted;if(!v.muted)v.volume=1;v.play().catch(()=>{});paintSoundBtn();paintViewerControls()}
+function paintViewerControls(){
+ if(hosting)return;
+ const v=$('vid');
+ $('controls').innerHTML=
+  (cur&&cur.likes===false?'':ctl(ICON.heart,'Like','like()'))+
+  ctl('<svg viewBox="0 0 24 24"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg>','Shoutout','sendShoutout()')+
+  ctl('<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 5V5L8 10H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>',v.muted?'Sound Off':'Sound On','toggleViewerSound()')+
+  ctl('<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg>','Share','shareLive()');
+}
+let duckTimer=null;
+function startDucking(micT,vg){
+ stopDucking();if(!voiceCtx)return;
+ try{
+  const an=voiceCtx.createAnalyser();an.fftSize=512;
+  voiceCtx.createMediaStreamSource(new MediaStream([micT])).connect(an);
+  const data=new Uint8Array(an.frequencyBinCount);
+  duckTimer=setInterval(()=>{
+   if(!$('duckOn')||!$('duckOn').checked||(window.__micGainNode&&window.__micGainNode.gain.value===0))return;
+   an.getByteFrequencyData(data);
+   const avg=data.reduce((a,b)=>a+b,0)/data.length;
+   const base=(+$('vidVol').value)/100;
+   const target=avg>14?base*0.25:base;
+   vg.gain.setTargetAtTime(target,voiceCtx.currentTime,.12);
+  },120);
+ }catch(e){}
+}
+function stopDucking(){if(duckTimer){clearInterval(duckTimer);duckTimer=null}}
+let hype=0,hypeMilestone=0;
+function bumpHype(n){
+ hype+=n;
+ const bar=$('hypeBar');bar.classList.add('on');
+ $('hypeNum').textContent=hype;
+ $('hypeFill').style.width=Math.min(100,hype%50*2)+'%';
+ $('hypeLabel').textContent=hype>=200?'🔥 TRENDING':hype>=50?'🔥 HYPE WAVE':'HYPE';
+ const m=Math.floor(hype/50);
+ if(m>hypeMilestone){hypeMilestone=m;
+  for(let i=0;i<14;i++)setTimeout(spawnHeart,i*90);
+  showShout('🔥 Hype '+hype+'! This live is trending on Muhib Live');
+ }
+}
+function resetTrend(){hype=0;hypeMilestone=0;poll=null;votes=new Map();myVote=null;
+ $('hypeBar').classList.remove('on');$('pollBox').style.display='none';$('captionBox').style.display='none'}
+function sendShoutout(){
+ if(!requireLogin('send a shoutout'))return;if(!cur)return;
+ mq.publish('muhiblive/shout/'+cur.id,JSON.stringify({name:user.name}));
+}
+let shoutTimer=null;
+function showShout(text){
+ const b=$('shoutBox');b.textContent=text;b.style.display='block';
+ clearTimeout(shoutTimer);shoutTimer=setTimeout(()=>b.style.display='none',3600);
+}
+let poll=null,votes=new Map(),myVote=null;
+function createPoll(){
+ if(!hosting)return;
+ if(poll){mq.publish('muhiblive/poll/'+cur.id,'',{retain:true});poll=null;votes=new Map();paintPoll();toast('Poll ended');return}
+ const q=prompt('Poll question for viewers:','Kaisa lag raha hai live?');if(!q)return;
+ const a=prompt('Option 1:','Zabardast 🔥');if(!a)return;
+ const b=prompt('Option 2:','Theek hai');if(!b)return;
+ poll={q,a,b,ts:Date.now()};votes=new Map();myVote=null;
+ mq.publish('muhiblive/poll/'+cur.id,JSON.stringify(poll),{retain:true});
+ paintPoll();toast('Poll is live — viewers can vote now');
+}
+function votePoll(opt){
+ if(!requireLogin('vote in the poll'))return;if(!cur||!poll)return;
+ myVote=opt;votes.set(clientId,opt);paintPoll();
+ mq.publish('muhiblive/vote/'+cur.id+'/'+clientId,String(opt));
+}
+function paintPoll(){
+ const box=$('pollBox');
+ if(!poll){box.style.display='none';return}
+ let va=0,vb=0;votes.forEach(v=>v===0?va++:vb++);
+ const total=Math.max(1,va+vb);
+ box.style.display='block';
+ box.innerHTML='<b>📊 '+esc(poll.q)+'</b>'+
+  [0,1].map(i=>{const n=i===0?va:vb,label=i===0?poll.a:poll.b;
+   return '<button onclick="votePoll('+i+')"><i style="width:'+Math.round(n/total*100)+'%"></i><span><em style="font-style:normal">'+(myVote===i?'✓ ':'')+esc(label)+'</em><em style="font-style:normal">'+n+' · '+Math.round(n/total*100)+'%</em></span></button>'}).join('')+
+  (hosting?'<small style="display:block;margin-top:8px;opacity:.8">Tap More → Poll again to end the poll.</small>':'');
+}
+let captionsOn=false,recog=null;
+function toggleCaptions(){
+ if(!hosting)return;
+ if(captionsOn){stopCaptions();paintHostControls();toast('Captions off');return}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR)return toast('Live captions are not supported in this browser');
+ recog=new SR();recog.lang='ur-PK';recog.continuous=true;recog.interimResults=true;
+ recog.onresult=e=>{
+  let text='';for(let i=e.resultIndex;i<e.results.length;i++)text+=e.results[i][0].transcript;
+  text=text.trim();if(!text||!cur)return;
+  showCaption(text);
+  mq.publish('muhiblive/caption/'+cur.id,JSON.stringify({text}));
+ };
+ recog.onerror=()=>{if(captionsOn){try{recog.start()}catch(e){}}};
+ recog.onend=()=>{if(captionsOn){try{recog.start()}catch(e){}}};
+ try{recog.start();captionsOn=true;paintHostControls();toast('Live captions on — speak, viewers will read it')}
+ catch(e){toast('Captions could not start')}
+}
+function stopCaptions(){captionsOn=false;if(recog){try{recog.onend=null;recog.stop()}catch(e){}recog=null}}
+let capTimer=null;
+function showCaption(text){
+ const b=$('captionBox');b.textContent=text;b.style.display='block';
+ clearTimeout(capTimer);capTimer=setTimeout(()=>b.style.display='none',4200);
+}
+async function playCheer(){
+ if(!hosting)return;
+ if(!await ensureVoiceCtx())return toast('Sound could not start');
+ const ctx=voiceCtx,t=ctx.currentTime;
+ const master=ctx.createGain();master.gain.value=.5;
+ if(window.__mixDest)master.connect(window.__mixDest);
+ const mon=ctx.createGain();mon.gain.value=.25;master.connect(mon);mon.connect(ctx.destination);
+ [523,659,784,1046].forEach((f,i)=>{
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.type='triangle';o.frequency.value=f;
+  g.gain.setValueAtTime(0,t+i*.13);g.gain.linearRampToValueAtTime(.5,t+i*.13+.04);
+  g.gain.exponentialRampToValueAtTime(.001,t+i*.13+.55);
+  o.connect(g);g.connect(master);o.start(t+i*.13);o.stop(t+i*.13+.6);
+ });
+ const len=ctx.sampleRate*1.4,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,1.6)*.5;
+ const src=ctx.createBufferSource();src.buffer=buf;
+ const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1800;bp.Q.value=.6;
+ src.connect(bp);bp.connect(master);src.start(t+.1);
+ showShout('👏 Cheer!');
+}
+window.__mlTrend=function(parts,payload){
+ const kind=parts[1];
+ if(kind==='like')bumpHype(1);
+ if(kind==='shout'){try{const m=JSON.parse(payload);showShout('⭐ Shoutout from '+m.name+'!')}catch(e){}}
+ if(kind==='caption'){try{showCaption(JSON.parse(payload).text)}catch(e){}}
+ if(kind==='poll'){
+   if(!payload){poll=null;votes=new Map();paintPoll();return}
+   try{poll=JSON.parse(payload);if(!hosting){votes=new Map();myVote=null}paintPoll()}catch(e){}
+ }
+ if(kind==='vote'){votes.set(parts[3],+payload);paintPoll()}
+};
+</script>
 </body></html>
+
