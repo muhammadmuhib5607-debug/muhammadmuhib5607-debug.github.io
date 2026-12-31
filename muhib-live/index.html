@@ -231,6 +231,60 @@ textarea{width:100%;background:var(--card);border:1px solid var(--line);color:va
 #stage.uiHidden .topbar,#stage.uiHidden .controls,#stage.uiHidden .chat,#stage.uiHidden .composer,#stage.uiHidden .titlebox,#stage.uiHidden #morePanel{opacity:0;pointer-events:none;transition:opacity .25s}
 .topbar,.controls,.chat,.composer,.titlebox{transition:opacity .25s}
 </style>
+
+<style id="ml-v6-fix">
+/* v6: har cheez screen ke andar fit — buttons bahar nahi, faile nahi, illusion nahi */
+*,*::before,*::after{box-sizing:border-box}
+html,body{overflow-x:clip!important;max-width:100vw}
+main,header,.hero,.card,.panel,.authCard{max-width:100%}
+button{max-width:100%;white-space:normal!important;text-align:center;line-height:1.25}
+.row{flex-wrap:wrap}
+.row>*{flex:1 1 150px!important;min-width:0!important}
+.field{min-width:0}
+.field input,.field select,.field textarea{max-width:100%}
+.seg button,.tab,.dashtabs button{min-width:0;padding:12px 6px;font-size:14px}
+.switch{gap:14px}.switch span{min-width:0}
+.profileCard .ghost{flex:1 1 110px!important;min-width:0}
+.panel{overflow-x:clip;width:min(560px,100vw)}
+.sheet{overflow-x:clip}
+header{gap:8px}
+.logo{min-width:0}
+#loginBtn{max-width:44vw;overflow:hidden}
+#loginBtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:640px){#customizeBtn{padding:10px 12px;font-size:13px}.logo{font-size:17px}.logo i{width:30px;height:30px}}
+.hero .btn{flex:none}
+.bottomnav button{min-width:0;flex:1}
+.bottomnav .plus{flex:none}
+/* Live card: neeche chhoti gol DP + naam, saaf fit */
+.card{overflow:hidden}
+.meta{align-items:center;padding:12px 14px 14px}
+.meta .ava{width:44px!important;height:44px!important;border-radius:50%!important;flex:none;overflow:hidden;border:2px solid var(--accent);box-shadow:0 0 0 2px rgba(0,0,0,.35);font-size:18px;color:#fff}
+.meta .ava img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.meta b{font-size:15px}
+.meta small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Live stage: topbar fit, DP gol pill, controls ek line mein fit */
+.topbar{flex-wrap:nowrap;overflow:hidden;gap:7px;padding-left:10px;padding-right:10px}
+.topbar .icon{width:40px;height:40px;flex:none}
+.livepill,.vpill{flex:none;white-space:nowrap}
+@media(max-width:640px){#healthPill{display:none!important}.vpill{font-size:11px;padding:4px 7px}.topbar{gap:5px;padding-left:8px;padding-right:8px}.topbar .icon{width:36px;height:36px}.livepill{font-size:10px;padding:4px 7px}}
+.titlebox{top:calc(62px + env(safe-area-inset-top));bottom:auto;left:10px;max-width:calc(100vw - 20px);background:rgba(0,0,0,.45);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 14px 6px 6px}
+.hostbar{gap:9px;min-width:0}
+.hostbar .ava{width:40px!important;height:40px!important;border-radius:50%!important;flex:none;overflow:hidden;border:2px solid var(--accent);font-size:16px;color:#fff}
+.hostbar .ava img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.hostbar>div{min-width:0}
+#stTitle,#stHost{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
+.controls{left:0!important;right:0!important;padding:0 8px;justify-content:center!important;gap:4px!important}
+.ctl{flex:1 1 0;min-width:0;max-width:68px}
+.ctl .icon{width:48px;height:48px;margin:0 auto}
+.ctl small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-size:10px}
+#morePanel{right:8px;background:rgba(0,0,0,.5);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16);border-radius:22px;padding:12px 8px}
+.chat{left:12px;right:12px;bottom:calc(158px + env(safe-area-inset-bottom));max-height:30dvh}
+.composer{left:10px;right:10px}
+#stage.mini .titlebox{display:none}
+.toast{white-space:normal}
+.profileCard small{word-break:normal;overflow-wrap:anywhere}
+.profileCard>div:nth-child(2){flex:1 1 150px!important}
+</style>
 </head><body>
 <header>
  <div class="logo"><i id="logoMark">▶</i><span id="brandName" style="background:none;color:var(--txt);-webkit-text-fill-color:var(--txt)">Muhib</span><span id="brandAccent">Live</span></div>
@@ -556,9 +610,11 @@ async function startLive(){
      if(!stream.getAudioTracks().length){try{const ms=await navigator.mediaDevices.getUserMedia({audio:micConstraints()});
        ms.getAudioTracks().forEach(t=>{t.enabled=$('mic').checked;stream.addTrack(t)})}catch(e){}}
    }else{
-     const h=+$('qual').value;
-     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},height:{ideal:h}},audio:micConstraints()});
-     stream.getAudioTracks().forEach(t=>t.enabled=$('mic').checked);
+     const res=await acquireCamTrack(facing,null,+$('qual').value);
+     facing=res.facing;$('front').checked=facing==='user';syncDashButtons();
+     stream=new MediaStream([res.track]);
+     try{const ms=await navigator.mediaDevices.getUserMedia({audio:micConstraints()});
+       ms.getAudioTracks().forEach(t=>{t.enabled=$('mic').checked;stream.addTrack(t)})}catch(e){}
    }
    const v=$('vid');v.src='';v.srcObject=stream;v.muted=true;await v.play();
   }
@@ -590,34 +646,86 @@ function publishRoom(){
  try{const v=$('vid'),c=document.createElement('canvas');c.width=320;c.height=180;c.getContext('2d').drawImage(v,0,0,320,180);cur.thumb=c.toDataURL('image/jpeg',.55)}catch(e){}
  mq.publish('muhiblive/rooms/'+cur.id,JSON.stringify(cur),{retain:true,qos:0});
 }
-async function flipCam(){
- if(mode!=='cam'&&!hosting)return toast('Flip is available in camera live only');
- if(!stream||!stream.getVideoTracks().length)return toast('Camera is not on yet');
- const target=facing==='user'?'environment':'user';
- const curTrack=stream.getVideoTracks()[0];
- const curDev=curTrack.getSettings&&curTrack.getSettings().deviceId;
- let track=null,lastErr=null;
- const attempts=[{facingMode:{exact:target}},{facingMode:{ideal:target}}];
- try{const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
-   const other=devs.find(d=>d.deviceId&&d.deviceId!==curDev);
-   if(other)attempts.unshift({deviceId:{exact:other.deviceId}});}catch(e){}
+
+/* Camera switch fix (har phone): pehle purana camera BAND karo, phir doosra kholo.
+   Bohat se phones (Infinix waghera) ek camera chalte hue doosra nahi kholte — yahi error tha. */
+let flipping=false;
+const camWait=ms=>new Promise(r=>setTimeout(r,ms));
+function devFacing(d){const l=(d&&d.label||'').toLowerCase();
+ if(/back|rear|environment|world/.test(l))return 'environment';
+ if(/front|user|selfie|face/.test(l))return 'user';return ''}
+async function acquireCamTrack(target,oldTrack,h){
+ const oldSettings=(oldTrack&&oldTrack.getSettings)?oldTrack.getSettings():{};
+ const oldId=oldSettings.deviceId||'';
+ const oldFacing=oldSettings.facingMode||facing;
+ let devs=[];
+ try{devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&d.deviceId)}catch(e){}
+ const score=d=>{const l=(d.label||'').toLowerCase();let n=0;
+  if(/ultra|macro|depth|tele|wide/.test(l))n+=2; if(/main|primary/.test(l))n-=1; return n};
+ const match=devs.filter(d=>devFacing(d)===target&&d.deviceId!==oldId).sort((a,b)=>score(a)-score(b));
+ const unknown=devs.filter(d=>!devFacing(d)&&d.deviceId!==oldId);
+ const attempts=[];
+ match.forEach(d=>attempts.push({deviceId:{exact:d.deviceId}}));
+ attempts.push({facingMode:{exact:target}});
+ unknown.forEach(d=>attempts.push({deviceId:{exact:d.deviceId}}));
+ attempts.push({facingMode:{ideal:target}},{});
+ if(oldTrack){try{oldTrack.stop()}catch(e){} await camWait(180)}
+ let lastErr=null;
  for(const vc of attempts){
-   try{const ns=await navigator.mediaDevices.getUserMedia({video:vc,audio:false});
-     track=ns.getVideoTracks()[0];
-     const st=track.getSettings?track.getSettings():{};
-     if(curDev&&st.deviceId===curDev&&attempts.length>1){track.stop();track=null;continue}
-     break;
-   }catch(e){lastErr=e}
+  for(const withH of (h?[true,false]:[false])){
+   try{
+    const c={...vc};
+    if(withH){c.height={ideal:h};c.frameRate={ideal:30}}
+    const ns=await navigator.mediaDevices.getUserMedia({video:Object.keys(c).length?c:true,audio:false});
+    const track=ns.getVideoTracks()[0];
+    const st=track.getSettings?track.getSettings():{};
+    const dev=devs.find(d=>d.deviceId===st.deviceId);
+    const actual=st.facingMode||devFacing(dev)||'';
+    const switched=!oldId||st.deviceId!==oldId;
+    const facingOk=!actual||actual===target;
+    if(switched&&facingOk)return {track,facing:actual||target,restored:false};
+    try{track.stop()}catch(e){}
+    await camWait(120);
+    break; /* same/wrong camera mila — agla tareeqa try karo */
+   }catch(e){lastErr=e;await camWait(120);
+    if(e.name!=='OverconstrainedError'&&e.name!=='NotReadableError')break;}
+  }
  }
- if(!track)return toast('The other camera could not open on this device');
- facing=target;$('front').checked=facing==='user';syncDashButtons();
- stream.getVideoTracks().forEach(t=>{stream.removeTrack(t);t.stop()});
- stream.addTrack(track);
- const v=$('vid');v.srcObject=null;v.srcObject=stream;v.play().catch(()=>{});
- const pv=$('preview');if(pv&&previewStream){pv.srcObject=previewStream}
- calls.forEach(c=>{const s=c.peerConnection&&c.peerConnection.getSenders().find(x=>x.track&&x.track.kind==='video');if(s)s.replaceTrack(track).catch(()=>{})});
- applyMirror();paintHostControls();
- toast(facing==='user'?'Front camera':'Back camera');
+ /* Switch na ho to purana camera wapas on — live black nahi hoga */
+ for(const vc of [{facingMode:{exact:oldFacing}},{facingMode:{ideal:oldFacing}},{}]){
+  try{const ns=await navigator.mediaDevices.getUserMedia({video:Object.keys(vc).length?vc:true,audio:false});
+   return {track:ns.getVideoTracks()[0],facing:oldFacing,restored:true,error:lastErr};
+  }catch(e){lastErr=e;await camWait(150)}
+ }
+ throw lastErr||new Error('Camera could not open');
+}
+
+async function flipCam(){
+ if(flipping)return;
+ if(mode==='vid'&&hosting)return toast('Flip is available in camera live only');
+ const target=facing==='user'?'environment':'user';
+ const h=+$('qual').value;
+ flipping=true;
+ try{
+  if(hosting&&stream&&stream.getVideoTracks().length){
+   const old=stream.getVideoTracks()[0];
+   const res=await acquireCamTrack(target,old,h);
+   stream.getVideoTracks().forEach(t=>{if(t!==res.track){stream.removeTrack(t);try{t.stop()}catch(e){}}});
+   if(!stream.getVideoTracks().includes(res.track))stream.addTrack(res.track);
+   facing=res.facing;$('front').checked=facing==='user';syncDashButtons();
+   const v=$('vid');v.srcObject=null;v.srcObject=stream;v.muted=true;v.play().catch(()=>{});
+   calls.forEach(c=>{const sd=c.peerConnection&&c.peerConnection.getSenders().find(x=>x.track&&x.track.kind==='video');
+     if(sd)sd.replaceTrack(res.track).catch(()=>{})});
+   applyMirror();paintHostControls();
+   toast(res.restored?'Same camera is back on — tap Flip again to switch':(facing==='user'?'Front camera':'Back camera'));
+  }else if(previewStream&&previewStream.getVideoTracks().length){
+   await chooseCamera(target);
+  }else{
+   facing=target;$('front').checked=facing==='user';syncDashButtons();
+   toast(facing==='user'?'Front camera selected':'Back camera selected');
+  }
+ }catch(e){toast('Camera could not open — allow camera permission and tap Flip again')}
+ flipping=false;
 }
 async function toggleMic(){
  if(!stream)return toast('Start the live first, then use the mic');
@@ -803,24 +911,50 @@ function syncDashButtons(){
 function chooseMic(on){$('mic').checked=on;syncDashButtons();
  const a=(stream&&stream.getAudioTracks()[0])||(previewStream&&previewStream.getAudioTracks()[0]);
  if(a)a.enabled=on;paintHostControls();toast(on?'Mic on':'Mic off')}
+
 async function chooseCamera(target){
  $('front').checked=target==='user';syncDashButtons();
  if(hosting){if(facing!==target)await flipCam();return}
- if(previewStream){facing=target;await testDevices()}
- applyMirror();
+ if(previewStream&&previewStream.getVideoTracks().length&&facing!==target){
+  try{
+   const old=previewStream.getVideoTracks()[0];
+   const audio=previewStream.getAudioTracks();
+   const res=await acquireCamTrack(target,old,+$('qual').value);
+   previewStream=new MediaStream([res.track,...audio]);
+   facing=res.facing;$('front').checked=facing==='user';syncDashButtons();
+   const pv=$('preview');pv.srcObject=previewStream;pv.play().catch(()=>{});
+   $('pvTag').textContent=(facing==='user'?'Front camera':'Back camera')+' · Mic '+($('mic').checked?'on':'off')+' — ready';
+   applyMirror();
+   toast(res.restored?'Same camera is back on — tap again to switch':(facing==='user'?'Front camera':'Back camera'));
+  }catch(e){toast('Camera could not open — allow camera permission and try again')}
+  return;
+ }
+ facing=target;applyMirror();
 }
 function paintVideoClasses(el){if(!el)return;const f=$('filterSel')?$('filterSel').value:'';
  const mir=($('mirrorOn')&&$('mirrorOn').checked&&facing==='user'&&mode==='cam')?'mirror':'';
  el.className=[f,mir].filter(Boolean).join(' ')}
 function applyFilter(){paintVideoClasses($('vid'));paintVideoClasses($('preview'))}
 function applyMirror(){paintVideoClasses($('vid'));paintVideoClasses($('preview'))}
+
 async function testDevices(silent){
  if(mode!=='cam'){$('pvTag').textContent='Video Upload Live selected';return}
- facing=$('front').checked?'user':'environment';
+ const want=$('front').checked?'user':'environment';
+ if(previewStream&&previewStream.getVideoTracks().length&&previewStream.getVideoTracks()[0].readyState==='live'&&facing===want){
+  const pv=$('preview');if(pv.srcObject!==previewStream)pv.srcObject=previewStream;
+  pv.play().catch(()=>{});return;
+ }
  try{
-  if(previewStream)previewStream.getTracks().forEach(t=>t.stop());
-  const h=+$('qual').value;
-  previewStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},height:{ideal:h}},audio:micConstraints()});
+  const old=previewStream&&previewStream.getVideoTracks()[0];
+  const oldAudio=previewStream?previewStream.getAudioTracks():[];
+  const res=await acquireCamTrack(want,old,+$('qual').value);
+  facing=res.facing;$('front').checked=facing==='user';syncDashButtons();
+  let audio=oldAudio.filter(t=>t.readyState==='live');
+  if(!audio.length){
+   try{const ms=await navigator.mediaDevices.getUserMedia({audio:micConstraints()});audio=ms.getAudioTracks()}
+   catch(e){audio=[]}
+  }
+  previewStream=new MediaStream([res.track,...audio]);
   previewStream.getAudioTracks().forEach(t=>t.enabled=$('mic').checked);
   const pv=$('preview');pv.srcObject=previewStream;await pv.play().catch(()=>{});
   $('pvTag').textContent=(facing==='user'?'Front camera':'Back camera')+' · Mic '+($('mic').checked?'on':'off')+' — ready';
@@ -889,7 +1023,7 @@ async function toggleTorch(){const t=stream&&stream.getVideoTracks()[0];
 function endLiveConfirm(){if(confirm('End this live now?'))leaveStage()}
 function updateStats(){const el=$('likeCount');if(!el)return;
  el.style.display=hosting?'inline-block':'none';
- el.textContent='♥ '+likeTotal+' · Chat '+commentTotal+' · Peak '+peakViewers}
+ el.textContent='♥ '+likeTotal;el.title='Likes '+likeTotal+' · Chat '+commentTotal+' · Peak viewers '+peakViewers}
 function updateTimer(){const el=$('liveTimer');if(!el||!liveStartedAt)return;
  el.style.display=hosting?'inline-block':'none';
  const sec=Math.max(0,Math.floor((Date.now()-liveStartedAt)/1000));
