@@ -343,6 +343,25 @@ header{gap:8px}
 #stage.mini #joinReq,#stage.mini #joinBanner,#stage.mini #shareSheet{display:none!important}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is Muhib Live free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Watching live streams is free without an account. Sign in free to comment, like and start your own live stream."}},{"@type":"Question","name":"How do I go live on Muhib Live?","acceptedAnswer":{"@type":"Answer","text":"Sign in, tap the + button, set your title and dashboard, then tap Start Live with your camera or an uploaded video."}},{"@type":"Question","name":"Can I share my Muhib Live stream?","acceptedAnswer":{"@type":"Answer","text":"Yes. Every live has a share link and anyone who opens it lands straight in your live stream."}}]}</script>
+<script>
+/* ML v6 low-delay: extra STUN routes + Opus full-quality voice */
+window.ML_PEER_OPTS={config:{iceServers:[
+ {urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},
+ {urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.nextcloud.com:443'},
+ {urls:'turn:0.peerjs.com:3478',username:'peerjs',credential:'peerjsp'},
+ {urls:'turns:0.peerjs.com:5349',username:'peerjs',credential:'peerjsp'}],
+ iceCandidatePoolSize:4,bundlePolicy:'max-bundle',rtcpMuxPolicy:'require'}};
+window.mlSdp=function(sdp){
+ try{
+  sdp=sdp.replace(/a=fmtp:(\d+) ([^\r\n]*useinbandfec=1[^\r\n]*)/g,function(m,pt,params){
+    params=params.replace(/;?maxaveragebitrate=\d+/g,'').replace(/;?stereo=\d/g,'').replace(/;?sprop-stereo=\d/g,'').replace(/;?usedtx=\d/g,'');
+    return 'a=fmtp:'+pt+' '+params+';maxaveragebitrate=128000;stereo=1;sprop-stereo=1;usedtx=0;maxplaybackrate=48000';
+  });
+  if(sdp.indexOf('a=ptime:')<0)sdp=sdp.replace(/(a=rtpmap:\d+ opus\/48000\/2[^\r\n]*\r?\n)/,'$1a=ptime:10\r\na=maxptime:20\r\n');
+ }catch(e){}
+ return sdp;
+};
+</script>
 </head><body><noscript><h1>Muhib Live — Free Live Streaming Website</h1><p>Watch live streams, go live with your camera or an uploaded video, enjoy live comments, likes, polls and share your live link. Please enable JavaScript to use Muhib Live.</p></noscript>
 <header>
  <div class="logo"><i id="logoMark">▶</i><span id="brandName" style="background:none;color:var(--txt);-webkit-text-fill-color:var(--txt)">Muhib</span><span id="brandAccent">Live</span></div>
@@ -422,6 +441,21 @@ header{gap:8px}
  <div class="switch"><span>Likes / hearts</span><input type="checkbox" id="likesOn" checked></div>
  <div class="switch"><span>Mirror front camera (selfie view)</span><input type="checkbox" id="mirrorOn" checked onchange="applyMirror()"></div>
  <div class="switch"><span>Start with front camera</span><input type="checkbox" id="front" checked></div>
+ <div class="field" id="socialBridge" style="border:1px solid var(--line,#ddd);border-radius:18px;padding:14px;margin-top:14px">
+  <label style="font-size:16px">Social Bridge — Instagram · Facebook · YouTube</label>
+  <div class="smallnote" style="margin:6px 0 10px">Apne social accounts yahan save karein. Live start hote hi Muhib Live aap ko ek-tap announcement panel de ga: wahan se Facebook/YouTube/Instagram khol kar apni audience ko bata dein ke aap live hain, live link ke saath. <b>Stream key yahan kabhi na likhein</b> — woh sirf platform ki apni site par rehti hai.</div>
+  <div class="row"><div class="field"><label>Instagram username</label><input id="sbIg" maxlength="40" placeholder="@yourname" autocomplete="off"></div>
+  <div class="field"><label>Facebook page / profile</label><input id="sbFb" maxlength="60" placeholder="facebook.com/yourpage" autocomplete="off"></div></div>
+  <div class="field"><label>YouTube channel</label><input id="sbYt" maxlength="60" placeholder="@yourchannel" autocomplete="off"></div>
+  <div class="switch"><span>Live start par announcement panel dikhao</span><input type="checkbox" id="sbAnnounce" checked onchange="sbSave()"></div>
+  <div class="row" style="margin-top:10px;flex-wrap:wrap">
+   <button class="ghost" type="button" onclick="sbSave();toast('Social Bridge saved on this device')">Save Bridge</button>
+   <button class="ghost" type="button" onclick="sbOpen('yt')">YouTube Live setup</button>
+   <button class="ghost" type="button" onclick="sbOpen('fb')">Facebook Live setup</button>
+   <button class="ghost" type="button" onclick="sbOpen('ig')">Instagram kholo</button>
+  </div>
+  <div class="smallnote" style="margin-top:10px">Sach baat: ek hi live teeno platforms par <b>video ke saath</b> bhejna (multistream) is free website se seedha nahi hota — Instagram/Facebook/YouTube har ek apni alag live stream mangta hai, aur us ke liye ek RTMP relay server + har platform ki stream key chahiye hoti hai. Bridge abhi announcement + one-tap setup deta hai taake aap ki audience ko foran pata chal jaye. RTMP server lagana ho to woh alag step hai — stream keys kabhi chat ya is page par na dein.</div>
+ </div>
  <div class="row" style="margin-top:18px"><button class="ghost" onclick="closeDash()">Cancel</button>
  <button class="btn" id="startBtn" onclick="startLive()">● Start Live</button></div>
 </div></div>
@@ -598,7 +632,7 @@ $('loginBtn').onclick=async()=>{
 };
 /* Presence + comments over public MQTT */
 const clientId='ml'+Math.random().toString(36).slice(2,10);
-const mq=window.mqtt?mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clientId,keepalive:30}):{on(){},publish(){},subscribe(){},connected:false};
+const mq=window.mqtt?mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clientId,keepalive:15,reconnectPeriod:1000,connectTimeout:8000,clean:true}):{on(){},publish(){},subscribe(){},connected:false};
 const rooms=new Map();
 mq.on('connect',()=>{mq.subscribe(['muhiblive/rooms/+','muhiblive/chat/+','muhiblive/like/+','muhiblive/view/+/+','muhiblive/poll/+','muhiblive/vote/+/+','muhiblive/shout/+','muhiblive/caption/+','muhiblive/join/+/+','muhiblive/joinresp/+/+','muhiblive/members/+']);const r=new URLSearchParams(location.search).get('live');if(r&&!joinedFromLink){joinedFromLink=true;setTimeout(()=>watch(r),600)}});
 let joinedFromLink=false;
@@ -710,15 +744,15 @@ async function startLive(){
  hosting=true;viewersSeen=new Map();calls=[];broadcastStream=null;isMember=false;joinState='';if(typeof resetMembers==='function')resetMembers();likeTotal=0;commentTotal=0;peakViewers=0;liveStartedAt=Date.now();paused=false;
  processMicInStream(stream);
  if(typeof Peer==='undefined'){toast('Live connection could not load — check internet and try again');$('startBtn').textContent='● Start Live';$('startBtn').disabled=false;hosting=false;return}
- peer=new Peer('muhiblive-'+id);
- peer.on('connection',conn=>{conn.on('open',()=>{const call=peer.call(conn.peer,(typeof broadcastFor==='function')?broadcastFor(null):stream);call.__kind='viewer';calls.push(call);applySenderLimits(call);call.on('close',()=>{calls=calls.filter(c=>c!==call);calls.forEach(applySenderLimits)})})});
+ peer=new Peer('muhiblive-'+id,window.ML_PEER_OPTS);
+ peer.on('connection',conn=>{conn.on('open',()=>{const call=peer.call(conn.peer,(typeof broadcastFor==='function')?broadcastFor(null):stream,{sdpTransform:window.mlSdp});call.__kind='viewer';calls.push(call);applySenderLimits(call);call.on('close',()=>{calls=calls.filter(c=>c!==call);calls.forEach(applySenderLimits)})})});
  peer.on('call',call=>{if(typeof hostMemberCall==='function')hostMemberCall(call);else try{call.close()}catch(e){}});
  peer.on('error',e=>toast('Live connection: '+e.type));
  $('dash').classList.remove('on');openStage(title,user.name+' · You are live');
  setDp($('stAvatar'));applyFilter();applyMirror();
  $('composer').style.display=cur.comments?'flex':'none';paintComposer();
  paintHostControls();
- if(cur.privacy==='public'){publishRoom();timers.push(setInterval(publishRoom,12000))}
+ if(cur.privacy==='public'){publishRoom();timers.push(setInterval(publishRoom,8000))}
  else timers.push(setInterval(updateStats,2000));
  timers.push(setInterval(updateTimer,1000));updateTimer();
  addMsg({name:'Muhib Live',text:cur.privacy==='public'?'You are live! Use the Share button to send your live link.':'You are live (unlisted). Share the link — only people with the link can watch.'});
@@ -835,12 +869,12 @@ function watch(id){
  paintViewerControls();if(typeof paintJoinUi==='function')paintJoinUi();
  $('vid').muted=false;$('vid').volume=1;$('vid').src='';
  if(typeof Peer==='undefined')return toast('Live connection could not load — check internet and try again');
- peer=new Peer();
+ peer=new Peer(undefined,window.ML_PEER_OPTS);
  peer.on('open',pid=>{myPeerId=pid;if(typeof paintJoinUi==='function')paintJoinUi();
   const conn=peer.connect('muhiblive-'+id);
   conn.on('error',()=>toast('Could not connect to this live'));
  });
- peer.on('call',call=>{call.answer();viewerCall=call;
+ peer.on('call',call=>{call.answer(undefined,{sdpTransform:window.mlSdp});viewerCall=call;
   lowDelay(call);
   call.on('stream',s=>{const v=$('vid');v.srcObject=s;lastFrameAt=Date.now();lowDelay(call);
    if(!s.getAudioTracks().length)toast('This live has no audio track from the streamer');
@@ -1150,7 +1184,7 @@ let voiceCtx=null,voiceNodes=null,rawMicTrack=null,processedTrack=null;
 function micConstraints(){
  const noise=$('noiseOn')?$('noiseOn').checked:true;
  const echo=$('echoOn')?$('echoOn').checked:true;
- return {echoCancellation:echo,noiseSuppression:noise,autoGainControl:true,
+ return {echoCancellation:echo,noiseSuppression:noise,autoGainControl:true,latency:{ideal:0},
          sampleRate:{ideal:48000},channelCount:{ideal:1}};
 }
 const VOICE_PRESETS={
@@ -1238,9 +1272,9 @@ function applySenderLimits(call){
    if(sender.track.kind==='video'){
      params.encodings[0].maxBitrate=senderBitrate();
      params.encodings[0].maxFramerate=30;
-     params.degradationPreference='maintain-framerate';
+     params.degradationPreference='maintain-framerate';params.encodings[0].priority='medium';params.encodings[0].networkPriority='medium';
    }else{
-     params.encodings[0].maxBitrate=96000; /* clear voice, tiny bandwidth */
+     params.encodings[0].maxBitrate=128000;params.encodings[0].priority='high';params.encodings[0].networkPriority='high'; /* full voice first */
    }
    sender.setParameters(params).catch(()=>{});
   });
@@ -1268,7 +1302,7 @@ async function checkHealth(){
   pill.textContent='Connection: '+label+(rtt?' · '+Math.round(rtt)+'ms':'');
  }catch(e){pill.textContent='Connection: checking…'}
 }
-setInterval(checkHealth,4000);
+setInterval(checkHealth,2000);
 </script>
 <style>
 #soundBtn{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:8;display:none;background:linear-gradient(135deg,var(--a,#ff2e4d),var(--b,#ff7a18));color:#fff;font-weight:800;font-size:17px;padding:16px 26px;border-radius:999px;box-shadow:0 14px 40px rgba(0,0,0,.55);animation:pulseS 1.2s ease-in-out infinite}
@@ -1325,7 +1359,7 @@ async function soundCheck(){
 function lowDelay(call){
  try{call.peerConnection.getReceivers().forEach(r=>{
   try{if('playoutDelayHint' in r)r.playoutDelayHint=0}catch(e){}
-  try{if('jitterBufferTarget' in r)r.jitterBufferTarget=r.track&&r.track.kind==='audio'?20:40}catch(e){}
+  try{if('jitterBufferTarget' in r)r.jitterBufferTarget=r.track&&r.track.kind==='audio'?0:20}catch(e){}
  })}catch(e){}
 }
 function paintSoundBtn(){
@@ -1529,7 +1563,7 @@ async function startMember(){
   memberStream=new MediaStream([res.track]);
   try{const ms=await navigator.mediaDevices.getUserMedia({audio:micConstraints()});
    ms.getAudioTracks().forEach(t=>memberStream.addTrack(t))}catch(e){}
-  memberCall=peer.call('muhiblive-'+cur.id,memberStream,{metadata:{member:1,name:user.name,avatar:user.avatar||'',clientId}});
+  memberCall=peer.call('muhiblive-'+cur.id,memberStream,{sdpTransform:window.mlSdp,metadata:{member:1,name:user.name,avatar:user.avatar||'',clientId}});
   if(!memberCall)throw new Error('call');
   memberCall.on('stream',s=>{
    isMember=true;joinState='member';removedByHost=false;
@@ -1831,6 +1865,48 @@ function cleanupMembers(){
  if(compStream)stopComposite();
  roster={count:0,names:[]};
 }
+</script>
+<style>
+#sbPanel{position:absolute;left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:12;background:rgba(10,12,20,.92);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.22);border-radius:20px;padding:14px;color:#fff;display:none}
+#sbPanel b{display:block;margin-bottom:4px}#sbPanel small{opacity:.85;display:block;margin-bottom:10px;line-height:1.45}
+#sbPanel .sbRow{display:flex;gap:8px;flex-wrap:wrap}
+#sbPanel button{flex:1 1 30%;border:0;border-radius:14px;padding:12px 8px;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff2e4d,#ff7a18);cursor:pointer}
+#sbPanel button.ghost2{background:rgba(255,255,255,.14)}
+</style>
+<div id="sbPanel"></div>
+<script>
+/* ML v6 Social Bridge */
+function sbLoad(){try{return JSON.parse(localStorage.getItem('mlSocialBridge')||'{}')}catch(e){return{}}}
+function sbSave(){try{localStorage.setItem('mlSocialBridge',JSON.stringify({ig:$('sbIg').value.trim(),fb:$('sbFb').value.trim(),yt:$('sbYt').value.trim(),announce:$('sbAnnounce').checked}))}catch(e){}}
+function sbPaint(){const b=sbLoad();if($('sbIg')){$('sbIg').value=b.ig||'';$('sbFb').value=b.fb||'';$('sbYt').value=b.yt||'';$('sbAnnounce').checked=b.announce!==false}}
+['sbIg','sbFb','sbYt'].forEach(id=>{const el=$(id);if(el)el.addEventListener('change',sbSave)});
+sbPaint();
+function sbLiveUrl(){return location.href.split('?')[0].split('#')[0]+(cur?'?live='+cur.id:'')}
+function sbText(){return '🔴 MAIN LIVE HOON! '+(cur?cur.title:'')+' — yahan dekho: '+sbLiveUrl()}
+function sbOpen(k){
+ const urls={yt:'https://studio.youtube.com/channel/UC/livestreaming',fb:'https://www.facebook.com/live/producer',ig:'https://www.instagram.com/'};
+ window.open(urls[k],'_blank','noopener');
+}
+function sbAnnounce(k){
+ const t=encodeURIComponent(sbText()),u=encodeURIComponent(sbLiveUrl());
+ if(k==='fb')window.open('https://www.facebook.com/sharer/sharer.php?u='+u+'&quote='+t,'_blank','noopener');
+ else if(k==='yt')window.open('https://studio.youtube.com/channel/UC/livestreaming','_blank','noopener');
+ else if(k==='ig'){navigator.clipboard&&navigator.clipboard.writeText(sbText());toast('Announcement copied — Instagram par paste kar dein');window.open('https://www.instagram.com/','_blank','noopener')}
+}
+function sbCopy(){const t=sbText();if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Live announcement copied'));else toast(t)}
+let sbShownFor='';
+setInterval(()=>{
+ const panel=$('sbPanel');if(!panel)return;
+ /* content hints: voice = speech (low delay), video = motion */
+ try{if(stream)stream.getTracks().forEach(t=>{if('contentHint' in t)t.contentHint=t.kind==='audio'?'speech':'motion'})}catch(e){}
+ if(hosting&&cur&&sbLoad().announce!==false&&sbShownFor!==cur.id){
+   sbShownFor=cur.id;
+   panel.innerHTML='<b>🔴 Aap live hain — audience ko bata dein</b><small>Ek tap se Facebook par post karein, announcement copy karke Instagram/YouTube par laga dein. Video multistream ke liye RTMP relay server chahiye hota hai — ye panel announcement ke liye hai.</small><div class="sbRow"><button onclick="sbAnnounce(\'fb\')">Facebook</button><button onclick="sbAnnounce(\'ig\')">Instagram</button><button onclick="sbAnnounce(\'yt\')">YouTube</button></div><div class="sbRow" style="margin-top:8px"><button class="ghost2" onclick="sbCopy()">Copy announcement</button><button class="ghost2" onclick="document.getElementById(\'sbPanel\').style.display=\'none\'">Band karein</button></div>';
+   panel.style.display='block';
+   setTimeout(()=>{panel.style.display='none'},45000);
+ }
+ if(!hosting){panel.style.display='none';sbShownFor=''}
+},1200);
 </script>
 </body></html>
 
